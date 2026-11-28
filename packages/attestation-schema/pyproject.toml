@@ -4,10 +4,11 @@ name = "attestation-schema"
 # `schema` string, pinned by tests/test_frozen.py, not this number), but the
 # Python state API (`state.py`) has no consumer yet. 1.0.0 once smeltery runs
 # its job backends on it (spec, "v1 freeze": package version). 0.2.0 adds
-# datasets, lineage, conformance, the callbacks and `identity` (CHANGELOG);
+# datasets, lineage, conformance, the callbacks and `identity`; 0.3.0 adds the
+# draft `attestation.heartbeat/1` sidecar and the callbacks' heartbeat (CHANGELOG);
 # `attestation_schema.__version__` reads this, and _FALLBACK_VERSION in
 # __init__.py must equal it (tests/test_identity.py).
-version = "0.2.0"
+version = "0.3.0"
 description = "The attestation core run record (attestation.run/1, frozen): schema, canonical writer, strict reader, run-directory layout, job state file and job-backend interface. Standard library only."
 readme = "README.md"
 requires-python = ">=3.11"

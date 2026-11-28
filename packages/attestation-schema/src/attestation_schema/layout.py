@@ -3,6 +3,7 @@
     <run_dir>/attestation/run.json      core record, written once, last
     <run_dir>/attestation/state.json    in-flight job state (backend-owned)
     <run_dir>/attestation/digests.json  sha256 of every file outside attestation/
+    <run_dir>/attestation/heartbeat.json  optional: a running process's liveness (draft)
     <run_dir>/attestation/history.jsonl logged curves; bound by the record's sha256
     <run_dir>/steps/NN-<name>/          one directory per step / tier, in order
     <run_dir>/logs/run.log              whole-run log
@@ -36,6 +37,9 @@ ATTESTATION_DIR = "attestation"
 RUN_JSON = f"{ATTESTATION_DIR}/run.json"
 STATE_JSON = f"{ATTESTATION_DIR}/state.json"
 DIGESTS_JSON = f"{ATTESTATION_DIR}/digests.json"
+# The running process's liveness sidecar (`attestation.heartbeat/1`, heartbeat.py):
+# optional, NOT a run marker (is_run_dir ignores it) and not in digests.json.
+HEARTBEAT_JSON = f"{ATTESTATION_DIR}/heartbeat.json"
 # A dataset directory's record (`attestation.dataset/1`, dataset.py). A
 # directory holds one record kind: a run's or a dataset's, never both.
 DATASET_JSON = f"{ATTESTATION_DIR}/dataset.json"

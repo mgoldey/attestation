@@ -40,6 +40,7 @@ from attestation_schema.integrations._core import (
     number,
     output_entries,
 )
+from attestation_schema.heartbeat import DEFAULT_INTERVAL_S as HEARTBEAT_INTERVAL_S
 from attestation_schema.record import CodeIdentity, DataDigest
 
 # The framework is an extra, absent from the dev venv and the gates job on
@@ -110,6 +111,7 @@ class AttestationCallback(Callback):
 
     Arguments as for the Hugging Face callback: every one optional;
     `run_dir` defaults to `<trainer.log_dir>/attestation/run-<run_id>`.
+    `heartbeat`/`heartbeat_interval_s` as for the Hugging Face callback.
     """
 
     def __init__(
@@ -125,6 +127,8 @@ class AttestationCallback(Callback):
         seeds: dict[str, int | list[int]] | None = None,
         code: CodeIdentity | None = None,
         directions: Mapping[str, str] | None = None,
+        heartbeat: bool = True,
+        heartbeat_interval_s: int = HEARTBEAT_INTERVAL_S,
     ):
         options = Options(
             run_dir=run_dir,
@@ -137,6 +141,8 @@ class AttestationCallback(Callback):
             seeds=seeds,
             code=code,
             directions=dict(directions or {}),
+            heartbeat=heartbeat,
+            heartbeat_interval_s=heartbeat_interval_s,
         )
         self.recorder = Recorder(options, "lightning", NAMESPACE)
         self._root: Path | None = None
@@ -171,6 +177,9 @@ class AttestationCallback(Callback):
         if trainer.loggers:
             trainer.loggers = [*trainer.loggers, _Tap(self.recorder)]
             self._tapped = True
+
+    def on_train_batch_end(self, trainer, pl_module, outputs, batch, batch_idx):
+        self.recorder.tick(trainer.global_step)  # throttled: one write per interval
 
     def on_validation_epoch_end(self, trainer, pl_module):
         if not trainer.sanity_checking:

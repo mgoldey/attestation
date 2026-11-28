@@ -405,8 +405,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--stale-hours",
         type=float,
         default=None,
-        help="flag a running job stale after this long with no transition and no write to"
-        " history.jsonl/logs/steps (default: 2; evidence, never a verdict)",
+        help="flag a running job stale after this long with no transition and no heartbeat"
+        " (without one: no write to history.jsonl/logs/steps) (default: 2; evidence, never"
+        " a verdict)",
     )
     rp.add_argument("--json", action="store_true", help="print the rows as JSON")
     rp.set_defaults(func=cmd_runs_status)
@@ -1598,6 +1599,8 @@ def _status_line(row) -> str:
     state = row.state or "?"
     if row.stale:
         state += " STALE"
+    if row.pid_alive is False:
+        state += " PID-GONE"
     if row.kind == "lagging":
         state += f" (record: {row.record_status})"
     ident = f"{row.run_id}  {row.backend}:{row.job_id}" if row.run_id else ""
@@ -1618,8 +1621,8 @@ def cmd_runs_status(args: argparse.Namespace) -> int:
     """Reads files only (no ledger database, nothing written): every run
     directory under --root whose attestation/state.json is not simply a
     finished run beside its record. `stale` is evidence -- no transition and
-    no write to history.jsonl, logs/ or steps/ for --stale-hours -- never a
-    verdict that the job died. Exits 0 whatever it finds: a status is a
+    no heartbeat beat (without one: no write to history.jsonl, logs/ or steps/)
+    for --stale-hours -- never a verdict that the job died. Exits 0 whatever it finds: a status is a
     report, not a check. Spec: 2026-11-20-in-flight-run-states-design.md."""
     from attestation import inflight, ledger
 
