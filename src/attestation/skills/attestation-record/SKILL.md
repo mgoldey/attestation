@@ -136,6 +136,9 @@ kdsweep = "speech-clean-16k"
 into ONE arm `asr_biglm` with a mean and, from 3 seeds, an interval. Any
 other seed spelling ranks your seeds against each other as rival arms.
 
+When `runs.compare` says arms are not separable, `attest runs plan FAMILY`
+lists the seed names and count to run next; run, record, then plan again.
+
 ## Register the prediction BEFORE you run
 
 If you expect one arm to win, sign that expectation first (no MCP tool;

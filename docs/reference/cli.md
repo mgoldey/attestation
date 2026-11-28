@@ -320,6 +320,31 @@ options:
   --project PROJECT  required when the family exists in more than one project
 ```
 
+## attest runs plan
+
+```
+usage: attest runs plan [-h] [--metric METRIC] [--project PROJECT]
+                        [--confidence CONFIDENCE] [--power POWER] [--top TOP]
+                        [--json]
+                        family
+
+positional arguments:
+  family
+
+options:
+  -h, --help            show this help message and exit
+  --metric METRIC       default: the metric most arms share
+  --project PROJECT     required when the family exists in more than one
+                        project
+  --confidence CONFIDENCE
+                        interval level the seed counts are sized for (default
+                        0.95, what runs compare uses)
+  --power POWER         chance a replicated experiment separates a pair if the
+                        estimates hold (default 0.8)
+  --top TOP             how many top arms to plan for (2-5)
+  --json                print the plan as JSON
+```
+
 ## attest runs show
 
 ```

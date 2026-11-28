@@ -44,6 +44,19 @@ commit that carries the reasoning rather than repeating it; `git log
 
 ### Added
 
+- **`attest runs plan FAMILY`: a seed-replication plan for arms that do not
+  separate.** `replan.py` (pure, stdlib; no randomness) reads a `runs.compare`
+  result and, for each pair among the top arms, sizes the seeds per arm so a
+  replicated experiment gives disjoint 95% bootstrap intervals with a stated
+  power (default 0.8; Student-t, closed form), using the pair's pooled sd. One
+  replicated arm lends its sd as a labelled `ASSUMED:`; with no spread the plan
+  refuses to guess and proposes a 3-seed pilot. It names the new runs
+  `<config>_seed<N>` (the convention that pools, skipping seeds already used),
+  prints the `attest runs record` line, and costs them from recorded wall time
+  or says `not recorded`. Text and `--json`, exit 0; every plan states it is an
+  estimate, not a guarantee. CLI only: no MCP field was added (still 55
+  tools). Spec: docs/superpowers/specs/2026-11-28-replication-planner-design.md.
+
 - **MLflow runs carry their provenance, and `attest mlflow sync` writes it
   down (roadmap 35).** attestation-schema's new `[mlflow]` extra adds a
   run-context provider (`integrations.mlflow`, the one module importing
