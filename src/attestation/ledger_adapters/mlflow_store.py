@@ -399,7 +399,7 @@ def _data(found: MlflowFound) -> list[dict]:
     """Dataset inputs (named, undigested, sorted by name), then artifacts
     (sha256 of the bytes, sorted by path) -- the exporter's order -- then the
     files of the models the run declared as outputs (`models/<id>/<path>`;
-    the exporter does not read logged models yet)."""
+    the exporter reads them too, same order)."""
     entries: list[dict[str, Any]] = []
     for ds in found.datasets:
         role = ds["tags"].get(CONTEXT_TAG) or "input"
