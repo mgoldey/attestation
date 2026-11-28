@@ -257,6 +257,35 @@ fields, the seed name above is read once, at import, into the record's `arm`
 and `seeds` (`{"seed": N}`). Runs scanned before migration 016 pool after the
 next `runs scan`.
 Design record: `docs/superpowers/specs/2026-11-19-replicate-statistics-design.md`.
+
+### Planning more seeds
+
+When the top arms are not separable, `attest runs plan FAMILY` says what to
+run next: for every pair among the top arms (`--top`, default 3) it sizes the
+seeds per arm so a replicated experiment would give disjoint 95% bootstrap
+intervals with probability `--power` (default 0.8), using the pooled run-to-run
+sd of the two arms, then lists the runs under the `<config>_seed<N>` names that
+pool, the `attest runs record` line that writes them, and what they cost.
+
+```
+attest runs plan clf            # text
+attest runs plan clf --json     # the same plan, for a script or an agent
+```
+
+- Where only one arm has spread, its sd is used and the plan prints an
+  `ASSUMED:` line. Where neither does (single runs), the plan refuses to guess
+  a count and proposes a pilot of 3 seeds per arm, then says to re-plan.
+- Cost is the arm's recorded wall time per run times the runs added, or `not
+  recorded` -- never a partial total. Wall time is not compute.
+- A pair that would need more than 30 seeds per arm, or whose means are equal,
+  is reported as a tie rather than given a run list.
+- A plan is an estimate from few runs, not a guarantee that the arms will
+  separate: record the seeds, then run the plan again. It exits 0 whatever it
+  finds; an unknown family or metric exits 1 like `runs compare`.
+- It is deterministic (no random numbers; the intervals it reads come from the
+  fixed-seed bootstrap) and CLI-only: `runs.compare` is unchanged.
+
+Design record: `docs/superpowers/specs/2026-11-28-replication-planner-design.md`.
 ## Preregistering a hypothesis
 
 The one thing a reviewer cannot reconstruct afterwards is what you predicted

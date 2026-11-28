@@ -123,6 +123,7 @@ HELP: dict[str, str] = {
     "runs.scan": "re-read runs from a workspace directory",
     "runs.list": "runs in the ledger",
     "runs.compare": "rank the arms of an experiment family",
+    "runs.plan": "which seed runs would separate the top arms of a family, and what they cost",
     "runs.show": "one run in full",
     "runs.record": "write per-arm result/config files the ledger can scan",
     "runs.lineage": "trace a run back through its datasets to the runs and builds that made them",
@@ -380,6 +381,26 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--metric", help="default: the metric most arms share")
     rp.add_argument("--project", help="required when the family exists in more than one project")
     rp.set_defaults(func=cmd_runs_compare)
+
+    rp = runs_sub.add_parser("plan", help=HELP["runs.plan"])
+    rp.add_argument("family")
+    rp.add_argument("--metric", help="default: the metric most arms share")
+    rp.add_argument("--project", help="required when the family exists in more than one project")
+    rp.add_argument(
+        "--confidence",
+        type=float,
+        default=0.95,
+        help="interval level the seed counts are sized for (default 0.95, what runs compare uses)",
+    )
+    rp.add_argument(
+        "--power",
+        type=float,
+        default=0.8,
+        help="chance a replicated experiment separates a pair if the estimates hold (default 0.8)",
+    )
+    rp.add_argument("--top", type=int, default=3, help="how many top arms to plan for (2-5)")
+    rp.add_argument("--json", action="store_true", help="print the plan as JSON")
+    rp.set_defaults(func=cmd_runs_plan)
 
     rp = runs_sub.add_parser("show", help=HELP["runs.show"])
     rp.add_argument("project")
@@ -1514,6 +1535,27 @@ def cmd_runs_compare(args: argparse.Namespace) -> int:
             return fail(result.get("message") or f"no runs in family {args.family!r}")
         _print_compare(result)
         return 0
+
+
+@_documented("runs.plan")
+def cmd_runs_plan(args: argparse.Namespace) -> int:
+    """Reads `runs compare` for the family and plans from it (replan.py, pure):
+    it only reads the ledger, never writes a file or starts a run, and exits 0
+    for any plan including "nothing to run" -- a refusal to size a pair is the
+    plan's content, not a failure. An unknown family or metric fails like
+    `runs compare`, and so does an out-of-range option."""
+    from attestation import ledger, replan
+
+    with open_db(args.db) as conn:
+        try:
+            result = ledger.compare(conn, args.family, metric=args.metric, project=args.project)
+            if not result["arms"]:
+                return fail(result.get("message") or f"no runs in family {args.family!r}")
+            found = replan.plan(result, confidence=args.confidence, power=args.power, top=args.top)
+        except ValueError as exc:
+            return fail(str(exc))
+    print(json.dumps(found, indent=2, sort_keys=True) if args.json else replan.render(found))
+    return 0
 
 
 @_documented("runs.show")
