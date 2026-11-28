@@ -36,6 +36,13 @@ the ledger's file-store adapter calls too -- one mapping, two readers
                                 disagrees with MLflow's makes code "unknown"
     mlflow.source.git.repoURL-> code.repo, credentials stripped
     artifacts                -> data, role "output", sha256 of the stored file
+    logged models (MLflow 3) -> data, role "output", `models/<model_id>/<path>`,
+                                sha256 of each stored file: the models the run's
+                                `outputs` declare (run.outputs.model_outputs),
+                                read through the client; MLflow 3 keeps their
+                                files OUTSIDE the run, so `artifacts/` never
+                                held them. Listed after the artifacts, sorted by
+                                `<model_id>/<path>` -- the ledger adapter's order
     dataset inputs           -> data, role = mlflow.data.context, sha256 null
                                 (MLflow's digest is not a sha256 of any bytes
                                 a reader can fetch; it stays in ext.mlflow)
@@ -168,9 +175,43 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _model_files(client: Any, model_id: str, path: str | None = None) -> list[str]:
+    """Every file of a logged model, as paths relative to its artifact root."""
+    out: list[str] = []
+    for info in client.list_logged_model_artifacts(model_id, path):
+        out += _model_files(client, model_id, info.path) if info.is_dir else [info.path]
+    return out
+
+
+def _logged_models(client: Any, run: Any) -> list[DataDigest]:
+    """The files of every model the run declared as an output, digested.
+
+    MLflow 3 stores a logged model outside the run (`<exp>/models/<id>/
+    artifacts/`); the run's own statement that it produced it is
+    `run.outputs.model_outputs`. A model the run did not declare is not read,
+    exactly the ledger adapter's rule (`mlflow_store._logged_models`)."""
+    import mlflow.artifacts
+
+    outputs = getattr(run, "outputs", None)
+    declared = sorted({m.model_id for m in (outputs.model_outputs if outputs else [])})
+    entries: list[tuple[str, str]] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for model_id in declared:
+            root = client.get_logged_model(model_id).artifact_location.rstrip("/")
+            dst = Path(tmp) / model_id
+            dst.mkdir()
+            for rel in _model_files(client, model_id):
+                local = Path(
+                    mlflow.artifacts.download_artifacts(f"{root}/{rel}", dst_path=str(dst))
+                )
+                entries.append((f"{model_id}/{rel}", _sha256(local)))
+    return [DataDigest(name=f"models/{n}", sha256=d, role="output") for n, d in sorted(entries)]
+
+
 def _data(client: Any, run: Any) -> tuple[list[DataDigest], list[dict[str, Any]]]:
-    """Dataset inputs (named, undigested) and artifacts (digested), plus the
-    dataset inputs verbatim for ext.mlflow."""
+    """Dataset inputs (named, undigested), artifacts (digested), then the
+    declared logged models' files (digested), plus the dataset inputs
+    verbatim for ext.mlflow."""
     entries: list[DataDigest] = []
     datasets: list[dict[str, Any]] = []
     for inp in run.inputs.dataset_inputs if run.inputs else []:
@@ -199,7 +240,27 @@ def _data(client: Any, run: Any) -> tuple[list[DataDigest], list[dict[str, Any]]
                 entries.append(
                     DataDigest(name=f"artifacts/{rel}", sha256=_sha256(local), role="output")
                 )
+    entries += _logged_models(client, run)
     return entries, datasets
+
+
+def _ext(experiment: Any, info: Any, tags: dict, datasets: list, run: Any) -> dict[str, Any]:
+    """ext.mlflow: what MLflow said that no core field holds. `logged_models`
+    appears only when the run declared one, so a store without them writes the
+    bytes it always did."""
+    ext: dict[str, Any] = {
+        "experiment_id": experiment.experiment_id,
+        "run_name": info.run_name,
+        "tags": tags,
+        "datasets": datasets,
+    }
+    outputs = getattr(run, "outputs", None)
+    models = [
+        {"model_id": m.model_id, "step": m.step} for m in (outputs.model_outputs if outputs else [])
+    ]
+    if models:
+        ext["logged_models"] = sorted(models, key=lambda m: m["model_id"])
+    return ext
 
 
 def record_for(
@@ -265,14 +326,7 @@ def record_for(
         # observed, and MLflow itself records no versions of anything the
         # run ran on -- mlflow included (spec, Producer findings 3).
         dependencies=mapping.dependencies_from_tags(tags),
-        ext={
-            "mlflow": {
-                "experiment_id": experiment.experiment_id,
-                "run_name": info.run_name,
-                "tags": tags,
-                "datasets": datasets,
-            }
-        },
+        ext={"mlflow": _ext(experiment, info, tags, datasets, run)},
     )
     return record, series
 
