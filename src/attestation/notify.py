@@ -189,7 +189,7 @@ class CommandSink:
             "ATTEST_EVENT_STATE": event.state or "",
         }
         try:
-            done = subprocess.run(
+            done = subprocess.run(  # nosec B602 -- the OPERATOR's own hook, so shell syntax is the feature; event text is stdin/env only, never the command line (test_notify pins it)
                 self._command,
                 shell=True,
                 input=json.dumps(d, sort_keys=True).encode(),
