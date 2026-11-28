@@ -87,3 +87,17 @@ def workspace_dir() -> Path:
 def record_keys_dir() -> Path:
     """`~/.hermes/attestation/keys` -- the run-record signing key (`run_record.keys`)."""
     return hermes_home() / "attestation" / "keys"
+
+
+def watch_snapshot(root: Path, project: str | None = None) -> Path:
+    """Where `attest runs watch` keeps its last-seen snapshot for a workspace.
+
+    One small JSON file per (root, project) under the agent home, named by a
+    digest of the resolved root so two workspaces never share a snapshot and
+    the workspace itself (which may be read-only, or a checkout) is never
+    written to.
+    """
+    import hashlib
+
+    key = f"{Path(root).expanduser().resolve()}\0{project or ''}"
+    return hermes_home() / "run-watch" / f"{hashlib.sha256(key.encode()).hexdigest()[:16]}.json"

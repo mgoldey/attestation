@@ -34,6 +34,8 @@ from attestation_schema.canonical import MAX_SAFE_INTEGER
 from attestation_schema.conformance import _REDACTED, _secret_key, credential_in
 from attestation_schema.dataset import DatasetRecord, dataset_lineage_entries, read_dataset
 from attestation_schema.files import sha256_file
+from attestation_schema.heartbeat import DEFAULT_INTERVAL_S as HEARTBEAT_INTERVAL_S
+from attestation_schema.heartbeat import HeartbeatWriter
 from attestation_schema.history import HistoryWriter
 from attestation_schema.identity import git_state, package_identity
 from attestation_schema.record import (
@@ -314,6 +316,8 @@ class Options:
     seeds: dict[str, int | list[int]] | None = None
     code: CodeIdentity | None = None
     directions: Mapping[str, str] = field(default_factory=dict)
+    heartbeat: bool = True  # beat `attestation/heartbeat.json` while training
+    heartbeat_interval_s: int = HEARTBEAT_INTERVAL_S
 
 
 class Recorder:
@@ -331,6 +335,7 @@ class Recorder:
         self._series: dict[str, int] = {}
         self.last: dict[str, tuple[int | float, int]] = {}  # name -> (value, step)
         self.code: CodeIdentity | None = None
+        self._heartbeat: HeartbeatWriter | None = None
 
     def default_run_dir(self, output_root: str | os.PathLike[str]) -> Path:
         """`<output_root>/attestation/run-<run_id>`."""
@@ -352,9 +357,23 @@ class Recorder:
         self.started_at = now()
         self.code = self.options.code or code_identity()
         self._history = HistoryWriter(rd)
+        if self.options.heartbeat:
+            # Never raises (HeartbeatWriter swallows I/O errors): liveness
+            # evidence must not be able to fail a training run.
+            self._heartbeat = HeartbeatWriter(
+                rd, run_id=self.run_id, interval_s=self.options.heartbeat_interval_s
+            )
+            self._heartbeat.beat(0, force=True)
+
+    def tick(self, step: int | None = None) -> None:
+        """A training-loop step happened: beat if one is due. Cheap and never
+        raises, so a callback may call it every step."""
+        if self._heartbeat is not None:
+            self._heartbeat.beat(step)
 
     def log(self, values: Mapping[str, Any], step: int) -> None:
         """Every numeric value in `values` becomes a history point at `step`."""
+        self.tick(step)
         if self._history is None:
             return
         at = now()
@@ -369,9 +388,15 @@ class Recorder:
 
     def abort(self) -> None:
         """Drop the history's temporary file (no record will be written)."""
+        self._stop_heartbeat()
         if self._history is not None:
             self._history.abort()
             self._history = None
+
+    def _stop_heartbeat(self) -> None:
+        if self._heartbeat is not None:
+            self._heartbeat.stop()
+            self._heartbeat = None
 
     def metrics(
         self,
@@ -454,6 +479,7 @@ class Recorder:
             ext={self.namespace: extra},
         )
         self.written = write(record, rd)
+        self._stop_heartbeat()  # the record is written: the run is no longer beating
         return self.written
 
 

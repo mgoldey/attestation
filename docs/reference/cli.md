@@ -385,9 +385,37 @@ options:
   --project PROJECT     only this project
   --stale-hours STALE_HOURS
                         flag a running job stale after this long with no
-                        transition and no write to history.jsonl/logs/steps
-                        (default: 2; evidence, never a verdict)
+                        transition and no heartbeat (without one: no write to
+                        history.jsonl/logs/steps) (default: 2; evidence, never
+                        a verdict)
   --json                print the rows as JSON
+```
+
+## attest runs watch
+
+```
+usage: attest runs watch [-h] [--root ROOT] [--project PROJECT]
+                         [--interval SECONDS] [--once]
+                         [--stale-hours STALE_HOURS] [--state-file PATH]
+                         [--notify SINK]
+
+options:
+  -h, --help            show this help message and exit
+  --root ROOT           workspace dir (default: $RESEARCH_ROOT)
+  --project PROJECT     only this project
+  --interval SECONDS    seconds between polls (default: 30, minimum 1)
+  --once                poll once and exit (for cron and tests)
+  --stale-hours STALE_HOURS
+                        as `runs status`: flag a running job stale after this
+                        long (default: 2; evidence, never a verdict)
+  --state-file PATH     where the last-seen snapshot lives (default: one file
+                        per workspace under $HERMES_HOME/run-watch/)
+  --notify SINK         where events go (repeatable; default: stdout): stdout,
+                        jsonl[:PATH] (- or no path = stdout),
+                        command:SHELL_COMMAND (event JSON on stdin,
+                        ATTEST_EVENT_* in the environment), webhook[:URL]
+                        (POSTs off this machine: needs ATTEST_NOTIFY_WEB=1;
+                        prefer ATTEST_NOTIFY_WEBHOOK_URL to typing the URL)
 ```
 
 ## attest runs record
