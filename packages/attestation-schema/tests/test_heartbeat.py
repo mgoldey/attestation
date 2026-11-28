@@ -20,11 +20,11 @@ from attestation_schema import (
     HeartbeatWriter,
     dumps_heartbeat,
     heartbeat_path,
+    layout,
     loads_heartbeat,
     read_heartbeat,
 )
 from attestation_schema import files as schema_files
-from attestation_schema import layout
 from attestation_schema.integrations._core import Options, Recorder
 
 SCHEMA_FILE = (

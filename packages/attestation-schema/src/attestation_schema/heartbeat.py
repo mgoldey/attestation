@@ -243,7 +243,7 @@ class HeartbeatWriter:
             )
             self.seq = seq
             return True
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - liveness evidence must never raise into the loop
             self.failures += 1
             self.last_error = f"{type(exc).__name__}: {exc}"[:200]
             return False
@@ -256,7 +256,7 @@ class HeartbeatWriter:
             current = read_heartbeat(self.run_dir)
             if current is None or (current.pid == self._pid and current.host == self._host):
                 path.unlink(missing_ok=True)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - liveness evidence must never raise into the loop
             self.last_error = f"{type(exc).__name__}: {exc}"[:200]
 
     def __enter__(self) -> HeartbeatWriter:

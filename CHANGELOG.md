@@ -9,6 +9,32 @@ commit that carries the reasoning rather than repeating it; `git log
 
 ## [Unreleased]
 
+### Added
+
+- **Heartbeat for in-flight runs.** `attestation.state/1` is frozen, so
+  liveness is a draft sidecar, `attestation/heartbeat.json`
+  (`attestation.heartbeat/1`), written by `attestation_schema.HeartbeatWriter`
+  (atomic, no fsync, throttled, never raises into the training loop; no
+  background thread) and by the Hugging Face and Lightning callbacks
+  (`heartbeat=True`, `heartbeat_interval_s=15`; removed when the record is
+  written). `attest runs status` / `runs.status` use a beat for the job as
+  stronger evidence than file mtimes (`idle_basis`) and report `pid_alive` /
+  `PID-GONE`; `stale` is still evidence, never a verdict. attestation-schema
+  0.3.0, and attestation's floor is now `>=0.3.0` (tag `schema-v0.3.0` first).
+- **`attest runs watch`**: polls runs in flight and reports transitions since
+  the last poll (submitted, started, finished, failed, cancelled, went_stale,
+  resumed, died, unreadable, vanished) from a snapshot file under
+  `$HERMES_HOME/run-watch/` (no migration, workspace untouched). `--once`,
+  `--interval`, `--state-file`; exit codes as `runs status`.
+- **Notification sinks** (`--notify`, repeatable): `stdout`, `jsonl[:PATH]`,
+  `command:CMD` (event on stdin and in `ATTEST_EVENT_*`, never in the command
+  line) and `webhook[:URL]`. The webhook is a fourth network setting under the
+  offline guarantee: `ATTEST_NOTIFY_WEB` (default off, read when the sink is
+  built; refused rather than dropped without it), URL and token from
+  `ATTEST_NOTIFY_WEBHOOK_URL` / `ATTEST_NOTIFY_WEBHOOK_TOKEN`, never logged, no
+  redirects. No new MCP tool (still 55). Spec:
+  docs/superpowers/specs/2026-11-28-heartbeat-watch-notify-design.md.
+
 ### Changed
 
 - **CI runs through shared reusable workflows** (roadmap 39, stage 1):
@@ -79,6 +105,16 @@ commit that carries the reasoning rather than repeating it; `git log
   skip is a failure. The lock gains the extras' resolution and bumps
   `huggingface-hub` 1.28.0 -> 1.31.0 (transformers' floor). No format changed
   (`2026-11-19-training-callbacks-design.md`).
+
+## attestation-schema [0.3.0] - Unreleased
+
+The schema package's own release line (tag `schema-v0.3.0`). Adds the draft
+`attestation.heartbeat/1` sidecar (`HeartbeatWriter`, `read_heartbeat`,
+`heartbeat-1.schema.json`) and a `heartbeat=` option on both training
+callbacks (default on). Every frozen format is byte-identical
+(`test_frozen.py` only gains a draft entry): the heartbeat is a sidecar
+because `state.json` could not take a field. Spec:
+`2026-11-28-heartbeat-watch-notify-design.md`.
 
 ## attestation-schema [0.2.0] - 2026-11-20
 

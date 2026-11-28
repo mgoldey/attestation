@@ -64,12 +64,18 @@ curves = read_history(run_dir)          # verifies the sha256, then parses
   `history-1.schema.json` (one sidecar line) and `state-1.schema.json`
   (`state.json`) are JSON Schemas for other languages: necessary, not
   sufficient — the Python reader is the reference. They are frozen and
-  pinned by digest. `dataset-1.schema.json` is a draft (below).
-- Package version 0.2.0 (`attestation_schema.__version__`): the formats are
+  pinned by digest. `dataset-1.schema.json` and `heartbeat-1.schema.json` are
+  drafts (below).
+- `attestation/heartbeat.json` (`attestation.heartbeat/1`, DRAFT, 0.3.0): a
+  running job's liveness, beside the frozen `state.json` rather than in it.
+  `HeartbeatWriter(run_dir).beat(step)` is throttled, atomic, unsynced and never
+  raises; `read_heartbeat` reads it. Evidence for an observer, never a verdict;
+  the training callbacks write one by default (`heartbeat=False` to opt out).
+- Package version 0.3.0 (`attestation_schema.__version__`): the formats are
   frozen; the Python API may still change in a 0.x minor release until the
-  job-state API has a consumer. 0.2.0 is the first release with datasets,
+  job-state API has a consumer. 0.2.0 was the first release with datasets,
   lineage, conformance, the pytest plugin, the training callbacks and the
-  shared helpers below.
+  shared helpers below; 0.3.0 adds the heartbeat sidecar.
 
 ## Shared helpers (0.2.0)
 

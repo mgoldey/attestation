@@ -26,6 +26,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from attestation_schema.heartbeat import DEFAULT_INTERVAL_S as HEARTBEAT_INTERVAL_S
 from attestation_schema.integrations import missing_extra
 from attestation_schema.integrations._core import (
     DatasetArg,
@@ -38,7 +39,6 @@ from attestation_schema.integrations._core import (
     output_entries,
     output_name,
 )
-from attestation_schema.heartbeat import DEFAULT_INTERVAL_S as HEARTBEAT_INTERVAL_S
 from attestation_schema.record import CodeIdentity, DataDigest
 
 # The framework is an extra, absent from the dev venv and the gates job on

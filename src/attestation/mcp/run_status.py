@@ -18,7 +18,8 @@ from attestation.mcp.provenance import NO_ROOT
 
 # Rows one call may return. MEASURED against the 7000-char ceiling in
 # tests/test_inflight.py at the worst case every field cap below permits:
-# 12 uncapped rows emitted 8778; 8 rows at every cap emit 6275 (~750 each at
+# 12 uncapped rows emitted 8778; 8 rows at every cap emit 6774 as of 2026-11-28
+# (6275 before the idle_basis/pid_alive fields; ~850 each at
 # indent=2, the envelope included). `counts` is always
 # complete; the message says how many rows were not shown.
 MAX_STATUS_ROWS = 8

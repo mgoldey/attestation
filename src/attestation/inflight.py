@@ -188,6 +188,25 @@ def _kind(st: StateFile, has_record: bool) -> str | None:
     return UNRECORDED if terminal else IN_FLIGHT
 
 
+def _idleness(
+    kind: str, st: StateFile, run_dir: Path, now: datetime, updated: datetime
+) -> tuple[float, str | None, Heartbeat | None]:
+    """`(idle_s, basis, usable beat)`: how long a run has been quiet, measured
+    from what (see the module docstring for why a beat outranks mtimes)."""
+    idle = (now - updated).total_seconds()
+    if kind != IN_FLIGHT:
+        return idle, None, None
+    beat = usable_beat(run_dir, st, now)
+    if beat is not None:
+        if beat.instant > updated:
+            return max((now - beat.instant).total_seconds(), 0.0), BASIS_HEARTBEAT, beat
+        return idle, BASIS_TRANSITION, beat
+    seen = last_activity(run_dir)
+    if seen is not None and seen > updated:
+        return (now - seen).total_seconds(), BASIS_FILES, None
+    return idle, BASIS_TRANSITION, None
+
+
 def _row(
     project: str,
     rel: str,
@@ -201,20 +220,7 @@ def _row(
 ) -> Status:
     updated = _instant(st.updated_at)
     age = (now - updated).total_seconds()
-    idle = age
-    basis: str | None = None
-    beat: Heartbeat | None = None
-    if kind == IN_FLIGHT:
-        basis = BASIS_TRANSITION
-        beat = usable_beat(run_dir, st, now)
-        if beat is not None:
-            # The job's own statement outranks mtimes (see the module docstring).
-            if beat.instant > updated:
-                idle, basis = max((now - beat.instant).total_seconds(), 0.0), BASIS_HEARTBEAT
-        else:
-            seen = last_activity(run_dir)
-            if seen is not None and seen > updated:
-                idle, basis = (now - seen).total_seconds(), BASIS_FILES
+    idle, basis, beat = _idleness(kind, st, run_dir, now, updated)
     stale = kind == IN_FLIGHT and st.state is JobState.RUNNING and idle >= stale_after
     return Status(
         project=project,
@@ -356,6 +362,14 @@ def count(rows: list[Status]) -> dict[str, int]:
     return out
 
 
+def summary_age(seconds: float | None) -> str:
+    """`5h`, `42m`, `30s`: an age in the unit a reader acts on."""
+    s = int(max(seconds or 0, 0))
+    if s >= 3600:
+        return f"{s / 3600:.1f}h"
+    return f"{s // 60}m" if s >= 60 else f"{s}s"
+
+
 def summary(counts: dict[str, int]) -> str:
     """One line: `2 in flight (1 running, 1 submitted; 1 stale); 1 unrecorded`."""
     n = counts.get(IN_FLIGHT, 0)
@@ -389,5 +403,6 @@ __all__ = [
     "read_one",
     "status",
     "summary",
+    "summary_age",
     "usable_beat",
 ]

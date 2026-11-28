@@ -129,6 +129,7 @@ HELP: dict[str, str] = {
     "model": "registered model versions, traced to the runs and data that made them",
     "model.trace": "trace a model version to the run that output its files and that run's data",
     "runs.status": "runs in flight now (submitted, running, stale), read from state.json files",
+    "runs.watch": "poll runs in flight and report transitions since the last poll (--once: cron)",
     "bootstrap-persona": "write pseudo-clicks for a persona",
     "persona-merge": "fold duplicate personas into one; their names become aliases of it",
     "install": "idempotent setup + --check doctor mode",
@@ -411,6 +412,41 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rp.add_argument("--json", action="store_true", help="print the rows as JSON")
     rp.set_defaults(func=cmd_runs_status)
+
+    rp = runs_sub.add_parser("watch", help=HELP["runs.watch"])
+    rp.add_argument("--root", help="workspace dir (default: $RESEARCH_ROOT)")
+    rp.add_argument("--project", help="only this project")
+    rp.add_argument(
+        "--interval",
+        type=float,
+        default=None,
+        metavar="SECONDS",
+        help="seconds between polls (default: 30, minimum 1)",
+    )
+    rp.add_argument("--once", action="store_true", help="poll once and exit (for cron and tests)")
+    rp.add_argument(
+        "--stale-hours",
+        type=float,
+        default=None,
+        help="as `runs status`: flag a running job stale after this long (default: 2;"
+        " evidence, never a verdict)",
+    )
+    rp.add_argument(
+        "--state-file",
+        metavar="PATH",
+        help="where the last-seen snapshot lives (default: one file per workspace under"
+        " $HERMES_HOME/run-watch/)",
+    )
+    rp.add_argument(
+        "--notify",
+        action="append",
+        metavar="SINK",
+        help="where events go (repeatable; default: stdout): stdout, jsonl[:PATH] (- or no"
+        " path = stdout), command:SHELL_COMMAND (event JSON on stdin, ATTEST_EVENT_* in the"
+        " environment), webhook[:URL] (POSTs off this machine: needs ATTEST_NOTIFY_WEB=1;"
+        " prefer ATTEST_NOTIFY_WEBHOOK_URL to typing the URL)",
+    )
+    rp.set_defaults(func=cmd_runs_watch)
 
     rp = runs_sub.add_parser("record", help=HELP["runs.record"])
     rp.add_argument("family")
@@ -1648,6 +1684,95 @@ def cmd_runs_status(args: argparse.Namespace) -> int:
         print()
     print(inflight.summary(out["counts"]))
     return 0
+
+
+def _watch_report(poll, *, label: str) -> None:
+    """The human report for one poll: the table on a baseline or `--once`, and
+    always the summary line."""
+    from attestation import inflight
+
+    if label:
+        print(label)
+    for kind in inflight.KIND_ORDER:
+        group = [r for r in poll.rows if r.kind == kind]
+        if not group:
+            continue
+        print(_STATUS_HEADINGS[kind])
+        for row in group:
+            print(_status_line(row))
+    print(inflight.summary(poll.counts))
+
+
+def _watch_setup(args: argparse.Namespace):
+    """`(root, sinks, snapshot path, stale_after)` for `runs watch`, or the
+    sentence that says why not."""
+    from attestation import inflight, ledger, notify, paths
+
+    root = ledger.workspace_root(args.root)
+    if root is None:
+        return "set RESEARCH_ROOT (or pass --root) to the directory holding your projects"
+    if args.interval is not None and args.interval <= 0:
+        return "--interval must be positive"
+    try:
+        sinks = notify.build_sinks(args.notify)
+    except (notify.DeliveryError, notify.SinkSpecError) as exc:
+        return str(exc)  # NetworkDisabledError is a DeliveryError: refuse, never drop silently
+    stale_after = inflight.STALE_AFTER_S if args.stale_hours is None else args.stale_hours * 3600
+    state_file = args.state_file
+    snap = Path(state_file).expanduser() if state_file else paths.watch_snapshot(root, args.project)
+    return root, sinks, snap, stale_after
+
+
+@_documented("runs.watch")
+def cmd_runs_watch(args: argparse.Namespace) -> int:
+    """Polls what `runs status` reads and reports the TRANSITIONS since the last
+    poll -- submitted, started, finished, failed, cancelled, went_stale, resumed,
+    died, unreadable, vanished -- from a snapshot file (nothing in the database,
+    nothing written to the workspace). The first poll is a baseline and raises no
+    events. `died` and `went_stale` are evidence, never a verdict. Events go to
+    --notify sinks; a webhook is the one network feature and needs
+    ATTEST_NOTIFY_WEB=1 (read when the sink is built). Exits 0 whatever it
+    finds, as `runs status` does; 1 for a missing root or a bad --notify, and
+    for a failed delivery under --once. Spec:
+    2026-11-28-heartbeat-watch-notify-design.md."""
+    from attestation import inflight, notify, watch
+
+    setup = _watch_setup(args)
+    if isinstance(setup, str):
+        return fail(setup)
+    root, sinks, snap, stale_after = setup
+    machine = any(s.claims_stdout for s in sinks)
+    failures: list[str] = []
+
+    def on_poll(poll) -> None:
+        """Report one poll, then deliver its events to every sink."""
+        if poll.note:
+            print(f"watch: {poll.note}", file=sys.stderr)
+        if not machine and (poll.baseline or args.once):
+            _watch_report(
+                poll, label="baseline (no events on a first poll):" if poll.baseline else ""
+            )
+        elif not machine and poll.events:
+            print(inflight.summary(poll.counts))
+        failures.extend(notify.deliver(sinks, poll.events))
+
+    try:
+        watch.watch(
+            root,
+            args.project,
+            snap,
+            interval=args.interval if args.interval is not None else watch.DEFAULT_INTERVAL_S,
+            stale_after=stale_after,
+            max_polls=1 if args.once else None,
+            on_poll=on_poll,
+        )
+    except FileNotFoundError as exc:
+        return fail(str(exc))
+    except OSError as exc:
+        return fail(f"cannot keep the watch snapshot at {snap}: {exc}")
+    except KeyboardInterrupt:
+        return 0
+    return 1 if args.once and failures else 0
 
 
 def _parse_kv_pairs(pairs: list[str], *, label: str) -> dict[str, str]:
