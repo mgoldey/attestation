@@ -191,10 +191,21 @@ def sync(tracking_dir: Path, out: Path, *, force: bool = False) -> SyncResult:
 # ---- the command ---------------------------------------------------------------
 
 
+def mlflow_subparsers(sub):
+    """The `attest mlflow` subcommand group, created by whichever module
+    registers first (`sync` here, `pull` in mlflow_server)."""
+    existing = sub.choices.get("mlflow")
+    if existing is not None:
+        return next(
+            a for a in existing._actions if hasattr(a, "choices") and a.dest == "mlflow_command"
+        )
+    sp = sub.add_parser("mlflow", help=HELP["mlflow"])
+    return sp.add_subparsers(dest="mlflow_command", required=True)
+
+
 def register(sub) -> None:
     """Attach `attest mlflow sync` to the top-level subparsers."""
-    sp = sub.add_parser("mlflow", help=HELP["mlflow"])
-    ml = sp.add_subparsers(dest="mlflow_command", required=True)
+    ml = mlflow_subparsers(sub)
     p = ml.add_parser("sync", help=HELP["mlflow.sync"])
     p.add_argument(
         "--tracking-dir",

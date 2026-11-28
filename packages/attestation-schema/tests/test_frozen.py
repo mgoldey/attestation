@@ -17,6 +17,7 @@ import pathlib
 
 from attestation_schema import (
     DATASET_SCHEMA_STATUS,
+    HEARTBEAT_SCHEMA_STATUS,
     HISTORY_PATH,
     SCHEMA_STATUS,
     CodeIdentity,
@@ -53,7 +54,13 @@ FROZEN_SCHEMA_FILES = {
 # frozen (attestation.dataset/1: two producers first -- spec 2026-11-19-dataset-
 # records-design.md, Decision 5). Freezing one moves it to FROZEN_SCHEMA_FILES
 # with its digest and a reference record's bytes, never the other way.
-DRAFT_SCHEMA_FILES = {"dataset-1.schema.json": DATASET_SCHEMA_STATUS}
+# attestation.heartbeat/1 is a draft too (a sidecar added 2026-11-28 BESIDE the
+# frozen state.json, which could not take a field): spec 2026-11-28-heartbeat-
+# watch-notify-design.md, Decision 1.
+DRAFT_SCHEMA_FILES = {
+    "dataset-1.schema.json": DATASET_SCHEMA_STATUS,
+    "heartbeat-1.schema.json": HEARTBEAT_SCHEMA_STATUS,
+}
 
 
 def test_every_schema_file_is_frozen_and_pinned_or_a_listed_draft():

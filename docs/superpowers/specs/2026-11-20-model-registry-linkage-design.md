@@ -130,7 +130,8 @@ artifacts. A model the run did not declare is not read. `<exp>/models/` is
 also excluded from run directories by name (it held no `meta.yaml` and was
 skipped anyway). `attest mlflow sync` uses the same reader, so a synced
 record lists them too. The exporter (`examples/mlflow-records/export_records.py`)
-does not read logged models yet; no committed run has one, so the
+read none when this was written; since 2026-11-28 it reads them the same way
+(`2026-11-28-mlflow-logged-models-design.md`), and no committed run has one, so the
 byte-identity pins (tests/test_mlflow_records.py, test_mlflow_adapter.py)
 are unaffected. MLflow 2 logged models into `<run>/artifacts/model/`, which
 the reader already lists, and its registry's `storage_location` points there.
@@ -260,7 +261,8 @@ for real; once, in a scratch environment, huggingface_hub 2.4.0's own
    core record (or a callback) closes it; reading the input's local `source`
    path at scan time would digest today's bytes, not the run's, and is not
    done.
-3. **The exporter lags the adapter** on logged models (Decision 3).
+3. ~~The exporter lags the adapter on logged models~~ -- closed 2026-11-28
+   (`2026-11-28-mlflow-logged-models-design.md`).
 4. **Base models.** A fine-tune's starting weights are not in the HF
    callback's `data[]`, so "fine-tuned from" is not a link yet.
 

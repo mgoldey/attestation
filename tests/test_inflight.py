@@ -202,6 +202,7 @@ def test_counts_and_order(ws):
         "submitted": 1,
         "running": 3,
         "stale": 1,
+        "pid_gone": 0,
     }
     order = [Path(r.run_dir).name for r in out["rows"]]
     # stale first, then running (newest change first), then submitted, then the rest

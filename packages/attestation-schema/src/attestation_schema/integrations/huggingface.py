@@ -26,6 +26,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from attestation_schema.heartbeat import DEFAULT_INTERVAL_S as HEARTBEAT_INTERVAL_S
 from attestation_schema.integrations import missing_extra
 from attestation_schema.integrations._core import (
     DatasetArg,
@@ -66,7 +67,10 @@ class AttestationCallback(TrainerCallback):
     paths or `DatasetRecord`s, each optionally `(dataset, split_name)`, listed
     by content (and split) digest with `dataset_role`; `data`: further
     `DataDigest` entries, verbatim. `seeds`, `code` and `directions` override
-    what the callback observes.
+    what the callback observes. `heartbeat` (default on) beats
+    `<run_dir>/attestation/heartbeat.json` at most every `heartbeat_interval_s`
+    seconds while training and removes it when the record is written -- liveness
+    evidence for `attest runs status`, never a verdict; never raises.
     """
 
     def __init__(
@@ -82,6 +86,8 @@ class AttestationCallback(TrainerCallback):
         seeds: dict[str, int | list[int]] | None = None,
         code: CodeIdentity | None = None,
         directions: Mapping[str, str] | None = None,
+        heartbeat: bool = True,
+        heartbeat_interval_s: int = HEARTBEAT_INTERVAL_S,
     ):
         options = Options(
             run_dir=run_dir,
@@ -94,6 +100,8 @@ class AttestationCallback(TrainerCallback):
             seeds=seeds,
             code=code,
             directions=dict(directions or {}),
+            heartbeat=heartbeat,
+            heartbeat_interval_s=heartbeat_interval_s,
         )
         self.recorder = Recorder(options, "hf-trainer", NAMESPACE)
         self._args: Any = None
@@ -121,6 +129,9 @@ class AttestationCallback(TrainerCallback):
     def on_log(self, args, state, control, logs=None, **kwargs):
         if logs:
             self.recorder.log(logs, state.global_step)
+
+    def on_step_end(self, args, state, control, **kwargs):
+        self.recorder.tick(state.global_step)  # throttled: one write per interval
 
     def on_evaluate(self, args, state, control, **kwargs):
         self._evaluated = True

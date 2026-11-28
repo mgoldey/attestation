@@ -3,7 +3,8 @@
 Standard library only, and imports nothing from `attestation`: producers
 depend on this package to write records without depending on the observer.
 Curves live in a sidecar (`history.py`), bound to the record by sha256; a
-job's state lives in `state.json` (`state.py`). Datasets have their own record
+job's state lives in `state.json` (`state.py`) and its liveness in the
+`heartbeat.json` sidecar (`heartbeat.py`, DRAFT). Datasets have their own record
 kind, `attestation.dataset/1` (DRAFT, `dataset.py`), and `lineage.py` resolves
 run -> dataset -> source run by digest.
 `identity.package_identity` is the one rule for which build of a package
@@ -39,6 +40,22 @@ from attestation_schema.dataset import (
     write_dataset_manifest,
 )
 from attestation_schema.files import sha256_file
+from attestation_schema.heartbeat import (
+    DEFAULT_INTERVAL_S as HEARTBEAT_INTERVAL_S,
+)
+from attestation_schema.heartbeat import (
+    HEARTBEAT_JSON,
+    HEARTBEAT_SCHEMA,
+    HEARTBEAT_SCHEMA_STATUS,
+    Heartbeat,
+    HeartbeatFormatError,
+    HeartbeatWriter,
+    dumps_heartbeat,
+    heartbeat_from_dict,
+    heartbeat_path,
+    loads_heartbeat,
+    read_heartbeat,
+)
 from attestation_schema.history import (
     HISTORY_SCHEMA,
     HistoryWriter,
@@ -134,7 +151,7 @@ from attestation_schema.state import (
 
 # Kept equal to pyproject.toml's version by tests/test_identity.py; used only
 # when the package runs from a source tree that was never installed.
-_FALLBACK_VERSION = "0.2.0"
+_FALLBACK_VERSION = "0.3.0"
 try:
     __version__ = _metadata.version("attestation-schema")
 except _metadata.PackageNotFoundError:
@@ -142,6 +159,18 @@ except _metadata.PackageNotFoundError:
 
 __all__ = [
     "__version__",
+    "HEARTBEAT_INTERVAL_S",
+    "HEARTBEAT_JSON",
+    "HEARTBEAT_SCHEMA",
+    "HEARTBEAT_SCHEMA_STATUS",
+    "Heartbeat",
+    "HeartbeatFormatError",
+    "HeartbeatWriter",
+    "dumps_heartbeat",
+    "heartbeat_from_dict",
+    "heartbeat_path",
+    "loads_heartbeat",
+    "read_heartbeat",
     "GitState",
     "build_stamp",
     "dependency_identity",

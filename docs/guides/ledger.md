@@ -17,6 +17,7 @@ export RESEARCH_ROOT=~/projects
 uv run attest runs scan                    # read runs from artifacts on disk
 uv run attest runs list                    # what exists, and what groups into families
 uv run attest runs status                  # what is in flight now (read from state.json)
+uv run attest runs watch --once            # what CHANGED since the last look (cron it, or drop --once)
 uv run attest runs compare <family>        # rank the arms of a sweep
 uv run attest runs show <project> <name>   # one run, with its source path
 ```
@@ -209,11 +210,82 @@ attest runs status --project p --json     # one project, machine-readable
 It lists runs in flight (`submitted`, `running`), a terminal state whose
 record is missing (`unrecorded`), a record whose state was never settled
 (`lagging`: `run.json` wins), and an unreadable `state.json`. A running job
-with no transition and no write to `history.jsonl`, `logs/` or `steps/` for
-`--stale-hours` (default 2) is flagged `STALE` -- evidence to look at, never
-a verdict that it died. Nothing is stored and nothing is written, so in-flight
-runs never reach `runs compare`. The MCP form is `runs.status`.
+with no transition and no heartbeat beat (see below; without one, no write to
+`history.jsonl`, `logs/` or `steps/`) for `--stale-hours` (default 2) is
+flagged `STALE` -- evidence to look at, never a verdict that it died. Nothing
+is stored and nothing is written, so in-flight runs never reach `runs
+compare`. The MCP form is `runs.status`.
 Design: `docs/superpowers/specs/2026-11-20-in-flight-run-states-design.md`.
+
+#### Heartbeat
+
+`state.json` changes only on a transition (and `attestation.state/1` is frozen,
+so it never will gain a field), so "still alive?" used to be guessed from file
+mtimes. A job can say so itself with the sidecar
+`attestation/heartbeat.json` (`attestation.heartbeat/1`, a draft format):
+
+```python
+from attestation_schema import HeartbeatWriter
+
+hb = HeartbeatWriter(run_dir, run_id="a1b2")   # the run directory your backend gave you
+for step, batch in enumerate(loader):
+    ...
+    hb.beat(step)        # at most one tiny write per 15 s; never raises
+hb.stop()                # removes the file: a finished run is not beating
+```
+
+The Hugging Face and Lightning `AttestationCallback`s do this for you
+(`heartbeat=True` by default, `heartbeat_interval_s=15`); they beat into the
+run directory they were given, so pass `run_dir=` the directory your backend
+wrote `state.json` into -- the callbacks do not write `state.json` themselves.
+When a beat for the job is present, `runs status` measures idleness from it
+and ignores mtimes (`idle_basis` says which it used), and shows `PID-GONE`
+when the beat's process no longer exists on this host. Both are evidence: a
+long evaluation can outlast `--stale-hours`, a pid can be reused, and a
+container can hide a live one. There is deliberately no background thread
+beating for you -- it would keep beating while the training loop hung.
+Design: `docs/superpowers/specs/2026-11-28-heartbeat-watch-notify-design.md`.
+
+### Watching what changed
+
+```bash
+attest runs watch                            # poll every 30 s until Ctrl-C
+attest runs watch --once                     # one poll, then exit (cron)
+attest runs watch --interval 10 --notify jsonl:events.jsonl
+attest runs watch --once --notify 'command:./notify.sh'
+```
+
+`watch` polls what `runs status` reads and reports the **transitions** since
+the previous poll: `submitted`, `started`, `finished`, `failed`, `cancelled`
+(from the record's own status), `went_stale`, `resumed`, `died`, `unreadable`
+and `vanished`. The last-seen snapshot is one small file per workspace under
+`$HERMES_HOME/run-watch/` (`--state-file` to choose); nothing goes in the
+database and the workspace is never written to. The first poll is a baseline:
+it lists what is in flight and raises no events. `died` and `went_stale` are
+evidence, and each event's `evidence` field says what it rests on. A job that
+starts and ends between two polls is never seen. Exit codes follow `runs
+status`: 0 whatever it finds, 1 for a missing root or a bad `--notify`; under
+`--once`, 1 also when a notification could not be delivered.
+
+Where the events go (`--notify`, repeatable, default `stdout`):
+
+| sink | does |
+|---|---|
+| `stdout` | one human line per event |
+| `jsonl[:PATH]` | one JSON object per line to PATH, or to stdout (`-` or no path); stdout then carries nothing else |
+| `command:CMD` | runs your shell command per event: the event as JSON on stdin and `ATTEST_EVENT`, `ATTEST_EVENT_RUN_DIR`, `ATTEST_EVENT_RUN_ID`, `ATTEST_EVENT_PROJECT`, `ATTEST_EVENT_STATE` in the environment. Event text is never put in the command line |
+| `webhook[:URL]` | POSTs the event as JSON. **Leaves the machine**, so it needs `ATTEST_NOTIFY_WEB=1` |
+
+The webhook is the one part of this that is not local. Without
+`ATTEST_NOTIFY_WEB=1` the sink cannot be built and `--notify webhook` is
+refused (the flag is read when the sink is built, never per event). What is
+sent: `run_dir` (relative to the workspace), `run_id`, `backend`, `job_id`, the
+event, its evidence and the `state.json` message. Put the URL in
+`ATTEST_NOTIFY_WEBHOOK_URL` rather than on the command line -- it is usually a
+credential -- and an optional bearer token in `ATTEST_NOTIFY_WEBHOOK_TOKEN`.
+Neither is ever printed: a failure says `HTTP 404` or the error type, nothing
+more. Redirects are refused, there is one attempt and no retry; delivery is
+at-most-once (a down receiver misses that event).
 
 ## Seed replicates
 
@@ -257,6 +329,35 @@ fields, the seed name above is read once, at import, into the record's `arm`
 and `seeds` (`{"seed": N}`). Runs scanned before migration 016 pool after the
 next `runs scan`.
 Design record: `docs/superpowers/specs/2026-11-19-replicate-statistics-design.md`.
+
+### Planning more seeds
+
+When the top arms are not separable, `attest runs plan FAMILY` says what to
+run next: for every pair among the top arms (`--top`, default 3) it sizes the
+seeds per arm so a replicated experiment would give disjoint 95% bootstrap
+intervals with probability `--power` (default 0.8), using the pooled run-to-run
+sd of the two arms, then lists the runs under the `<config>_seed<N>` names that
+pool, the `attest runs record` line that writes them, and what they cost.
+
+```
+attest runs plan clf            # text
+attest runs plan clf --json     # the same plan, for a script or an agent
+```
+
+- Where only one arm has spread, its sd is used and the plan prints an
+  `ASSUMED:` line. Where neither does (single runs), the plan refuses to guess
+  a count and proposes a pilot of 3 seeds per arm, then says to re-plan.
+- Cost is the arm's recorded wall time per run times the runs added, or `not
+  recorded` -- never a partial total. Wall time is not compute.
+- A pair that would need more than 30 seeds per arm, or whose means are equal,
+  is reported as a tie rather than given a run list.
+- A plan is an estimate from few runs, not a guarantee that the arms will
+  separate: record the seeds, then run the plan again. It exits 0 whatever it
+  finds; an unknown family or metric exits 1 like `runs compare`.
+- It is deterministic (no random numbers; the intervals it reads come from the
+  fixed-seed bootstrap) and CLI-only: `runs.compare` is unchanged.
+
+Design record: `docs/superpowers/specs/2026-11-28-replication-planner-design.md`.
 ## Preregistering a hypothesis
 
 The one thing a reviewer cannot reconstruct afterwards is what you predicted

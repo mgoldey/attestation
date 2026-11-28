@@ -18,7 +18,8 @@ from attestation.mcp.provenance import NO_ROOT
 
 # Rows one call may return. MEASURED against the 7000-char ceiling in
 # tests/test_inflight.py at the worst case every field cap below permits:
-# 12 uncapped rows emitted 8778; 8 rows at every cap emit 6275 (~750 each at
+# 12 uncapped rows emitted 8778; 8 rows at every cap emit 6774 as of 2026-11-28
+# (6275 before the idle_basis/pid_alive fields; ~850 each at
 # indent=2, the envelope included). `counts` is always
 # complete; the message says how many rows were not shown.
 MAX_STATUS_ROWS = 8
@@ -52,7 +53,9 @@ _ROW_KEYS = (
     "job_id",
     "age_s",
     "idle_s",
+    "idle_basis",
     "stale",
+    "pid_alive",
     "record_status",
     "message",
 )
@@ -77,8 +80,11 @@ def register(mcp) -> None:
         Also lists a finished state with no record (`unrecorded`), a record
         whose state was never settled (`lagging`; the record wins), and an
         unreadable state.json. `stale: true` means a running job made no
-        transition and wrote nothing to its history or logs for `stale_hours`:
-        evidence to check, NOT proof it died -- say so when you relay it.
+        transition and no heartbeat beat (or, without one, no write to its history or
+        logs) for `stale_hours`: evidence to check, NOT proof it died -- say so
+        when you relay it. `idle_basis` says what idle_s was measured from;
+        `pid_alive: false` means the heartbeat's process is gone from this host
+        (also evidence: a pid can be reused).
         Reads files only; changes nothing. `root` defaults to RESEARCH_ROOT.
         """
         return _status(root, project, stale_hours)
@@ -118,8 +124,10 @@ def _status(
         )
     rows = out["rows"]
     message = inflight.summary(out["counts"])
-    if out["counts"].get("stale"):
-        message += " -- stale is evidence (no transition or write lately), not proof a job died"
+    if out["counts"].get("stale") or out["counts"].get("pid_gone"):
+        message += (
+            " -- stale/pid gone is evidence (no transition or beat lately), not proof a job died"
+        )
     if len(rows) > MAX_STATUS_ROWS:
         message += f"; showing {MAX_STATUS_ROWS} of {len(rows)} -- pass project= to narrow"
     return {

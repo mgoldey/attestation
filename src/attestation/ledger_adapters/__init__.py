@@ -26,7 +26,7 @@ from typing import Any, Protocol
 
 import attestation_schema as schema
 
-from attestation.ledger_adapters import generic, mlflow_sync
+from attestation.ledger_adapters import generic, mlflow_server, mlflow_sync
 from attestation.ledger_adapters.core import CORE
 from attestation.ledger_adapters.found import IMPORT_NAMESPACE
 from attestation.ledger_adapters.trackers import LEGACY_ADAPTERS
@@ -81,7 +81,7 @@ ADAPTERS: tuple[Adapter, ...] = (CORE, *LEGACY_ADAPTERS)
 # `attest` subcommands that name a tracker, so they live here and cli.py
 # registers them without naming one: each module has `HELP` (its entries in
 # cli.HELP's dotted-key shape) and `register(subparsers)`.
-COMMANDS = (mlflow_sync,)
+COMMANDS = (mlflow_sync, mlflow_server)
 
 
 @dataclass(frozen=True)
