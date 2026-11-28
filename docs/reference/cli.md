@@ -796,6 +796,24 @@ options:
   --force               replace a record whose run changed since it was synced
 ```
 
+## attest mlflow pull
+
+```
+usage: attest mlflow pull [-h] [--out OUT] [--experiment EXPERIMENT] [--force]
+                          url
+
+positional arguments:
+  url                   the tracking server, e.g. https://mlflow.example.org
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT             where run-<run_id>/ directories go (default: ./mlflow-
+                        server-records)
+  --experiment EXPERIMENT
+                        only this experiment (repeatable)
+  --force               replace a record whose run changed since it was pulled
+```
+
 ## attest install
 
 ```

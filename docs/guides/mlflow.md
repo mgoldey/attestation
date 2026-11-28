@@ -55,6 +55,14 @@ params = config verbatim, every logged point in `attestation/history.jsonl`,
 MLflow's own latest value per metric, artifacts by sha256. Runs still
 running are skipped (a record is written once, when a run ends).
 
+**Logged models (MLflow 3).** MLflow 3 stores a logged model outside the run
+(`<experiment>/models/<id>/artifacts/`); the run's `outputs/` says it made
+it. Every model a run declared is read as `output` data
+`models/<id>/<path>` by sha256 -- by `sync`, by the ledger adapter and by
+`examples/mlflow-records/export_records.py` alike -- so a registered version
+(`attest model trace models:/<name>@<alias>`) traces to the run by digest. A
+model the run did not declare is not read.
+
 What the tags become in the record:
 
 - **code**: the provider's object (with `dirty`) when it and MLflow's own
@@ -82,11 +90,40 @@ the MLflow adapter skips the store's copy of it. The run's ledger name is
 then its run id, not `<run name>/<id8>`: update a claim that cites the old
 name, or write the records outside the project.
 
+## Read a tracking server (opt-in)
+
+Everything above is local. To pull runs from a server instead, say so
+twice: arm the one network flag, and name the server.
+
+```bash
+export ATTEST_MLFLOW_WEB=1                 # off by default; read when the reader is built
+export MLFLOW_TRACKING_TOKEN=...           # or MLFLOW_TRACKING_USERNAME / _PASSWORD, if it wants them
+attest mlflow pull https://mlflow.example.org --out mlflow-server-records
+attest mlflow pull https://mlflow.example.org --experiment iris --force
+```
+
+It only reads (experiments search, runs search, metric history; no other
+endpoint can be called), never follows a redirect, never sends credentials
+over plain http to a non-loopback host, and never prints or writes a
+credential or the URL's userinfo. The ledger scan and `sync` never contact a
+server, whatever the flag says. Each record is a core record with
+`ext.mlflow-server` = `{origin: "wire", source, fetched_at}`, mapped exactly as
+a local run is. Artifact and logged-model **bytes are not fetched**, so a
+pulled record has no output digests (it says so in `notes`); to trace a
+registered model, `sync` a local store or run the exporter. A re-pull of an
+unchanged run keeps its first `fetched_at`; a run that changed is refused
+unless `--force`.
+
 ## When it goes wrong
 
 - **`refused ... --force replaces it`**: the run in `mlruns/` no longer
   matches its record. Check what changed (the message lists the fields), then
   `--force` if the new state is the one you want recorded.
+- **`attest mlflow pull` says it is off**: set `ATTEST_MLFLOW_WEB=1`; nothing
+  was requested.
+- **`refused the request (401)`**: the server wants credentials; set
+  `MLFLOW_TRACKING_TOKEN` (or username and password). **`refusing to send
+  credentials over plain http`**: use an https URL.
 - **`unreadable`**: MLflow's own client could not read the run either (a
   malformed metric line, a `meta.yaml` naming another run). Nothing is
   written for it; the ledger quarantines it the same way.
@@ -97,4 +134,5 @@ name, or write the records outside the project.
   created with `MlflowClient` rather than `mlflow.start_run`.
 
 Design: `docs/superpowers/specs/2026-11-20-mlflow-plugin-design.md`; the
-store mapping itself: `docs/superpowers/specs/2026-11-20-mlflow-adapter-design.md`.
+store mapping itself: `docs/superpowers/specs/2026-11-20-mlflow-adapter-design.md`;
+the server reader: `docs/superpowers/specs/2026-11-28-mlflow-server-reader-design.md`.

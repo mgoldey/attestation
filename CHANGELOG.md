@@ -9,7 +9,28 @@ commit that carries the reasoning rather than repeating it; `git log
 
 ## [Unreleased]
 
+### Added
+
+- **`attest mlflow pull URL`: an opt-in, read-only MLflow tracking-server
+  reader** behind a new flag, `ATTEST_MLFLOW_WEB` (default off, read when the
+  reader is built, like `ATTEST_CITATION_WEB`; the offline-guarantee note now
+  lists four flags). Reads only experiments search, runs search and metric
+  history; credentials (`MLFLOW_TRACKING_*`) travel in the Authorization header
+  only and are never printed or recorded, redirects are not followed, plain
+  http to a non-loopback host is refused. Records are core records with
+  `ext.mlflow-server` `{origin: "wire", source, fetched_at}`; artifact bytes
+  are not fetched. Spec:
+  docs/superpowers/specs/2026-11-28-mlflow-server-reader-design.md.
+
 ### Changed
+
+- **The MLflow exporter reads MLflow 3 logged models**, matching the ledger
+  adapter: each model a run declares in `run.outputs.model_outputs` becomes
+  `output` data `models/<model_id>/<path>` (sha256), and a registered version
+  now traces to the exporter's own records. `ext.mlflow.logged_models` is
+  written only when non-empty, so the committed sweep re-exports
+  byte-identically. Spec:
+  docs/superpowers/specs/2026-11-28-mlflow-logged-models-design.md.
 
 - **CI runs through shared reusable workflows** (roadmap 39, stage 1):
   `.github/workflows/reusable-{python-gates,pre-commit,wheel-smoke}.yml`,
