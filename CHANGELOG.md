@@ -10,7 +10,16 @@ commit that carries the reasoning rather than repeating it; `git log
 ## [Unreleased]
 
 ### Added
-
+- **A cross-repo workflow (`cross-repo.yml`) for the smeltery -> attestation
+  flow**: smeltery's attestation-schema pin checked against PyPI
+  (`scripts/check_producer_pin.py`), smeltery's attestation tests run against
+  this checkout's schema, one job driven through `attest runs status/watch/
+  scan` in each repo's own environment (`scripts/cross_repo_flow.py`), and the
+  committed smeltery fixture compared with what smeltery's main writes
+  (`scripts/check_smeltery_fixture.py`). Spec:
+  docs/superpowers/specs/2026-12-03-cross-repo-flow-design.md.
+- `attest runs status` labels a heartbeat from another host `PID-UNCHECKED`
+  (with a legend line) instead of printing the same blank as "no beat".
 - **`attest mlflow pull URL`: an opt-in, read-only MLflow tracking-server
   reader** behind a new flag, `ATTEST_MLFLOW_WEB` (default off, read when the
   reader is built, like `ATTEST_CITATION_WEB`; the offline-guarantee note now
@@ -44,6 +53,14 @@ commit that carries the reasoning rather than repeating it; `git log
   `ATTEST_NOTIFY_WEBHOOK_URL` / `ATTEST_NOTIFY_WEBHOOK_TOKEN`, never logged, no
   redirects. No new MCP tool (still 55). Spec:
   docs/superpowers/specs/2026-11-28-heartbeat-watch-notify-design.md.
+
+### Fixed
+
+- `attest runs scan` crashed (`sqlite3.IntegrityError`) when a project held
+  two byte-identical copies of a run directory (a backup, an rsync): both were
+  named `<run_id>@<digest12>`. Identical records are now imported once and
+  the copies reported under LOSSY; a re-execution (same run_id, different
+  record) is still imported once per record, each named by its digest.
 
 ### Changed
 
@@ -147,10 +164,11 @@ callbacks (default on). Every frozen format is byte-identical
 because `state.json` could not take a field. Spec:
 `2026-11-28-heartbeat-watch-notify-design.md`.
 
-## attestation-schema [0.2.0] - 2026-11-20
+## attestation-schema [0.2.0] - never released
 
-The schema package's own release line (tag `schema-v0.2.0`); attestation's
-sections are the others. The first release with everything since 0.1.0's
+Prepared 2026-11-20 but never tagged: as of 2026-12-03 there is no
+`schema-v0.2.0` tag and PyPI has only 0.1.0, so these changes ship in 0.3.0.
+The schema package's own release line; attestation's sections are the others. The first release with everything since 0.1.0's
 freeze; no format changed (`test_frozen.py` untouched, every byte the same).
 
 ### Added
@@ -191,7 +209,12 @@ freeze; no format changed (`test_frozen.py` untouched, every byte the same).
   `verified`, and an unknown VCS no longer writes a source the reader
   refuses.
 
-## [0.5.1] - 2026-11-19
+## [0.5.1] - not published
+
+The `v0.5.1` tag (2026-11-19) points at a commit whose pyproject still says
+0.5.0, so the release workflow's "Tag matches pyproject version" check failed
+and nothing reached PyPI (latest there: 0.5.0). This version now also needs
+attestation-schema >= 0.3.0 on PyPI first.
 
 ### Added
 

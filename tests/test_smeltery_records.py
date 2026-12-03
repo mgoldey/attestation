@@ -8,6 +8,7 @@ with tests/data/smeltery/generate.sh, never by hand. Nothing here imports
 smeltery: the record is the contract.
 """
 
+import dataclasses
 import json
 import shutil
 from pathlib import Path
@@ -168,3 +169,45 @@ def test_claims_check_rows_carry_the_caveats(scanned, tmp_path, monkeypatch):
     assert out["counts"] == {"supported": 1, "contradicted": 1}
     assert all(r["caveats"][0].startswith(CAVEAT_PREFIX) for r in out["claims"])
     json.dumps(out)  # the payload stays plain JSON
+
+
+def test_a_byte_identical_copy_of_a_run_dir_is_imported_once_and_reported(ws, tmp_path, capsys):
+    """A backup or rsync of a smeltery run dir is the SAME run. Both copies used to be named
+    `<run_id>@<digest12>` and the scan died on the runs table's key (sqlite3.IntegrityError, found
+    2026-12-03); importing both under different names would count one run twice. Spec:
+    2026-12-03-cross-repo-flow-design.md."""
+    rhf = next(d for d in (ws / PROJECT).iterdir() if schema.read(d).run_id == RHF)
+    shutil.copytree(rhf, ws / PROJECT / "zz-backup-of-rhf")
+    conn = get_db(tmp_path / "t.db")
+    out = ledger.scan(conn, ws)
+    assert out["scanned"] == {PROJECT: 2} and not out["quarantined"]
+    names = sorted(r["name"] for r in conn.execute("SELECT name FROM runs"))
+    assert names == sorted([RHF, PBE])  # still its run_id: one distinct record holds it
+    (note,) = out["lossy"][PROJECT]
+    assert "1 byte-identical copy" in note and f"zz-backup-of-rhf = {rhf}" in note
+    conn.close()
+    rc = cli.main(["runs", "scan", "--root", str(ws)])
+    assert rc == 0  # a copy is not a conformance failure
+    assert "byte-identical" in capsys.readouterr().out
+
+
+def test_a_re_execution_sharing_the_run_id_names_every_copy_by_digest(ws, tmp_path):
+    """Same (family, run_id), different record (it ran again): both are imported, EVERY copy named
+    `<run_id>@<digest12>`, so a lookup by the bare run_id cannot silently pick one."""
+    rhf = next(d for d in (ws / PROJECT).iterdir() if schema.read(d).run_id == RHF)
+    again = ws / PROJECT / "benzoic-rhf-again"
+    shutil.copytree(rhf, again)
+    rec = schema.read(again)
+    # it ran again: smeltery's converted records carry no times, so the second execution differs by
+    # a note
+    rerun = dataclasses.replace(rec, ext={**rec.ext, "rerun": {"attempt": 2}})
+    schema.record_path(again).unlink()
+    schema.write(rerun, again)
+    assert conformance.check_run_dir(again).ok
+    conn = get_db(tmp_path / "t.db")
+    out = ledger.scan(conn, ws)
+    assert out["scanned"] == {PROJECT: 3} and not out["lossy"]
+    names = sorted(r["name"] for r in conn.execute("SELECT name FROM runs"))
+    digests = sorted(schema.record_digest(schema.read(d))[:12] for d in (rhf, again))
+    assert names == sorted([PBE, *(f"{RHF}@{d}" for d in digests)])
+    conn.close()
