@@ -363,7 +363,7 @@ tag that differs from that package's version.
 ```
 # attestation-schema (tag schema-v<version>)
 # 1. bump version in packages/attestation-schema/pyproject.toml, merge to main
-git tag schema-v0.3.0 && git push origin schema-v0.2.0
+git tag schema-v0.3.0 && git push origin schema-v0.3.0
 
 # attestation (tag v<version>) -- AFTER the schema when its floor is new
 # 1. bump version in pyproject.toml (and `attestation-schema>=X` if needed)
@@ -374,7 +374,17 @@ An attestation release fails fast, before building, if the
 `attestation-schema>=X` floor in `pyproject.toml` is not on PyPI (or if PyPI
 cannot be reached: it will not pass unchecked), so release the schema first.
 The schema job runs the package's tests on CPython 3.11 against the built
-wheel before publishing. `tests/test_release_workflow.py` pins all of this.
+wheel before publishing.
+
+Date the release's `CHANGELOG.md` section before tagging (`## [X.Y.Z] -
+YYYY-MM-DD`, or `## attestation-schema [X.Y.Z] - YYYY-MM-DD`): the build
+refuses a tag whose section is missing, empty or undated
+(`scripts/release_notes.py`), because that section becomes the notes of the
+tag's GitHub release. After PyPI accepts the files, a `github-release` job
+creates the release with those notes and the published wheel and sdist
+(`scripts/github_release.sh`; a re-run updates it), so the Releases page
+follows PyPI. attestation's newest release is the page's Latest; a schema
+release never is. `tests/test_release_workflow.py` pins all of this.
 
 ## Changelog
 
