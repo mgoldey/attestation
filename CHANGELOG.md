@@ -9,6 +9,17 @@ commit that carries the reasoning rather than repeating it; `git log
 
 ## [Unreleased]
 
+### Changed
+
+- **The release workflow keeps the GitHub Releases page in step with PyPI.**
+  After each publish a `github-release` job creates (or, on a re-run, updates)
+  the tag's release: notes are the tag's own `CHANGELOG.md` section
+  (`scripts/release_notes.py`), assets the published wheel and sdist
+  (`scripts/github_release.sh`). The same notes check runs before the build,
+  so a tag whose section is missing, empty or undated fails before anything
+  reaches PyPI. attestation's release is marked Latest; a schema release
+  never is. The page had stopped at 0.2.0.
+
 ## [0.5.1] - 2026-12-07
 
 ### Added
