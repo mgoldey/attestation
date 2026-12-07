@@ -74,12 +74,11 @@ The MCP server alone, the form Claude Code and Claude Desktop spawn, needs no
 `install` step and no model server for the provenance tools:
 
 ```bash
-uvx --from git+https://github.com/mgoldey/attestation attest-mcp
+uvx --from attestation attest-mcp
 ```
 
-PyPI's 0.5.0 lacks `runs.status` and cannot read smeltery's run records, so
-use the git form until 0.5.1 is published, then `uvx --from attestation
-attest-mcp`. Registering it, and smeltery beside it, in Claude Code and Claude
+`runs.status` and the reader for smeltery's run records need 0.5.1 or later.
+Registering it, and smeltery beside it, in Claude Code and Claude
 Desktop is [its own guide](claude.md).
 
 From a local clone:
