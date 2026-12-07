@@ -11,7 +11,10 @@ build job passes plus the reusable step that acts on them; the publish jobs
 stay top-level (PyPI trusted publishing does not work from a reusable
 workflow)."""
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -101,6 +104,37 @@ def test_version_guards_name_each_packages_own_pyproject():
     names = [s.get("name") or s.get("uses", "") for s in REUSABLE["jobs"]["build"]["steps"]]
     upload = next(i for i, n in enumerate(names) if n.startswith("actions/upload-artifact@"))
     assert names.index(static["name"]) < names.index("Build") < names.index(built["name"]) < upload
+
+
+def _run_built_guard(dist, ref: str, prefix: str) -> subprocess.CompletedProcess:
+    """Run the guard's own embedded script, as the runner does."""
+    run = _reusable_step("Every built file carries the tag's version (no local segment)")["run"]
+    script = run.split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+    env = {**os.environ, "GITHUB_REF_NAME": ref, "PREFIX": prefix, "DIST": str(dist)}
+    return subprocess.run(
+        [sys.executable, "-"], input=script, env=env, capture_output=True, text=True, check=False
+    )
+
+
+def test_built_file_guard_accepts_what_uv_build_writes(tmp_path):
+    # schema-v0.3.0's first release run failed here: uv build drops a .gitignore
+    # into --out-dir and the guard called it "neither a wheel nor an sdist".
+    dist = tmp_path / "dist"  # conftest writes its own files into tmp_path
+    dist.mkdir()
+    for name in ("attestation_schema-0.3.0-py3-none-any.whl", "attestation_schema-0.3.0.tar.gz"):
+        (dist / name).write_bytes(b"")
+    (dist / ".gitignore").write_text("*")
+    ok = _run_built_guard(dist, "schema-v0.3.0", "schema-v")
+    assert ok.returncode == 0, ok.stderr
+    # still a guard: the wrong version, a stray file and an empty dir all fail
+    assert _run_built_guard(dist, "schema-v0.3.1", "schema-v").returncode != 0
+    (dist / "notes.txt").write_text("x")
+    stray = _run_built_guard(dist, "schema-v0.3.0", "schema-v")
+    assert stray.returncode != 0 and "notes.txt" in stray.stderr
+    only_marker = tmp_path / "empty"
+    only_marker.mkdir()
+    (only_marker / ".gitignore").write_text("*")
+    assert _run_built_guard(only_marker, "schema-v0.3.0", "schema-v").returncode != 0
 
 
 def test_attestation_release_checks_the_schema_floor_on_pypi():
