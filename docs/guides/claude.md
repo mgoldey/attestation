@@ -17,12 +17,13 @@ Claude Code 2.1.329 and the
 
 | Package | Latest on PyPI | What it lacks |
 |---|---|---|
-| `attestation` | 0.5.0 | `runs.status` and the core-record reader: it cannot read what smeltery writes. Both land in 0.5.1 (in this repo, not yet published). |
+| `attestation` | 0.5.1 | Nothing this guide needs: `runs.status` and the core-record reader that reads what smeltery writes are both in 0.5.1. |
 | `smeltery` | 0.1.0 | `smeltery mcp` and the `mcp` extra: the MCP server is not in the published wheel. |
 
-So today both servers install from git. The commands below use the git form;
-once the releases above are on PyPI, swap `git+https://github.com/mgoldey/attestation`
-for `attestation` and `smeltery[mcp,attestation] @ git+https://github.com/mgoldey/smeltery`
+So today smeltery's server installs from git. The commands below use the git
+form for both; for attestation you can already swap `git+https://github.com/mgoldey/attestation`
+for `attestation`, and once smeltery's release is on PyPI, swap
+`smeltery[mcp,attestation] @ git+https://github.com/mgoldey/smeltery`
 for `smeltery[mcp,attestation]`. Check with `uvx pip index versions attestation`
 (or `pip index versions`) before relying on either.
 

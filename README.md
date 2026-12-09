@@ -18,11 +18,10 @@ Nothing cloned; `uvx` or `pipx` fetches each tool into its own environment.
 
 ```bash
 uvx attestation install                                  # setup and doctor (pipx run attestation install)
-uvx --from git+https://github.com/mgoldey/attestation attest-mcp   # the MCP server, for Claude Code or Desktop
+uvx --from attestation attest-mcp                        # the MCP server, for Claude Code or Desktop
 ```
 
-PyPI has 0.5.0, which lacks `runs.status` and cannot read smeltery's records;
-use the git form above until 0.5.1 is out, then `uvx --from attestation attest-mcp`.
+`runs.status` and the reader for smeltery's records need 0.5.1 or later.
 Wiring both attestation and [smeltery](https://github.com/mgoldey/smeltery)
 into Claude Code and Claude Desktop, with a complete config:
 [docs/guides/claude.md](docs/guides/claude.md).

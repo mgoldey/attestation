@@ -16,12 +16,12 @@ Steps, each an assertion on attestation's output:
   2. a running job whose process is ALIVE and has beaten: `runs status` lists it in flight, idle
      measured from the heartbeat, pid alive, step 1; `runs watch` says started
   3. that process exits without settling: pid gone (PID-GONE), `runs watch` says died
-  4. smeltery settles it failed: the beat is removed, the record written; `runs status` lists
-     nothing, `runs watch` says failed (from the record's status)
+  4. smeltery settles it failed: the record is written; `runs status` lists nothing (even if the
+     dead runner's beat is still there), `runs watch` says failed (from the record's status)
   5. `runs scan --strict` imports the record and quarantines nothing
 
 The heartbeat steps need attestation-schema >= 0.3 in smeltery's environment; with an older one
-smeltery writes no beat (and so does a smeltery from before smeltery.liveness), and the script says
+smeltery writes no beat (nor does a smeltery from before smeltery.liveness), and the script says
 so and checks the file-based fallback instead (idle basis `files`/`transition`, pid unknown) rather
 than passing silently. CI (.github/workflows/cross-repo.yml) installs this checkout's schema there,
 and sets XREPO_REQUIRE_HEARTBEAT=1 once the smeltery checkout has smeltery/liveness.py, so a silent
@@ -44,15 +44,14 @@ _JOB = textwrap.dedent(
     """
     import sys
     from attestation_schema import JobState
+    from pathlib import Path
     from smeltery import calc_log, jobs
-    try:
-        from smeltery.liveness import AVAILABLE as beats
-    except ImportError:  # a smeltery from before it beat
-        beats = False
     run = sys.argv[1]
     jobs.init_state(run, run_id=sys.argv[2], backend="local", job_id="xrepo-job")
     jobs.transition(run, JobState.RUNNING)
     calc_log.append_row(run, {"stand_in_for": "one SCF"})
+    # probe by the file, not by smeltery's API: what attestation reads is the file
+    beats = (Path(run) / "attestation" / "heartbeat.json").is_file()
     print("beating" if beats else "no-heartbeat", flush=True)
     sys.stdin.readline()  # alive until the caller closes stdin; exits WITHOUT settling
     """
@@ -188,10 +187,11 @@ def main() -> None:
             "smeltery settles it failed",
             settled,
         )
-        _expect(
-            not (run / "attestation" / "heartbeat.json").exists(), "settling removed the beat", None
-        )
         _expect((run / "attestation" / "run.json").is_file(), "settling wrote the record", None)
+        if (run / "attestation" / "heartbeat.json").exists():
+            # smeltery's settle leaves a beat another process wrote (here: the dead runner's);
+            # harmless, because a settled job with its record is never listed as in flight
+            print("info the dead runner's beat is still there after settling")
         _expect(status() == [], "status lists nothing once the record is written", None)
         got = poll()
         _expect(

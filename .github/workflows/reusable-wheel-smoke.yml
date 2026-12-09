@@ -169,7 +169,13 @@ jobs:
           if not ref.startswith(prefix):
               sys.exit(f"ref {ref} does not start with {prefix}")
           tag = ref[len(prefix):]
-          files = sorted(p for p in pathlib.Path(os.environ["DIST"]).iterdir() if p.is_file())
+          # uv build writes a `.gitignore` ("*") beside what it builds; it is not a
+          # distribution, and upload-artifact leaves hidden files out anyway.
+          files = sorted(
+              p
+              for p in pathlib.Path(os.environ["DIST"]).iterdir()
+              if p.is_file() and p.name != ".gitignore"
+          )
           if not files:
               sys.exit("nothing was built")
           bad = []

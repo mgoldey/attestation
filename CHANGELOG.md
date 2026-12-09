@@ -10,16 +10,41 @@ commit that carries the reasoning rather than repeating it; `git log
 ## [Unreleased]
 
 ### Added
+
 - **A cross-repo workflow (`cross-repo.yml`) for the smeltery -> attestation
   flow**: smeltery's attestation-schema pin checked against PyPI
   (`scripts/check_producer_pin.py`), smeltery's attestation tests run against
   this checkout's schema, one job driven through `attest runs status/watch/
-  scan` in each repo's own environment (`scripts/cross_repo_flow.py`), and the
-  committed smeltery fixture compared with what smeltery's main writes
+  scan` with each repo in its own environment (`scripts/cross_repo_flow.py`),
+  and the committed smeltery fixture compared with what smeltery's main writes
   (`scripts/check_smeltery_fixture.py`). Spec:
   docs/superpowers/specs/2026-12-03-cross-repo-flow-design.md.
 - `attest runs status` labels a heartbeat from another host `PID-UNCHECKED`
   (with a legend line) instead of printing the same blank as "no beat".
+
+### Fixed
+
+- `attest runs scan` crashed (`sqlite3.IntegrityError`) when a project held
+  two byte-identical copies of a run directory (a backup, an rsync): both were
+  named `<run_id>@<digest12>`. Identical records are now imported once and
+  the copies reported under LOSSY; a re-execution (same run_id, different
+  record) is still imported once per record, each named by its digest.
+
+### Changed
+
+- **The release workflow keeps the GitHub Releases page in step with PyPI.**
+  After each publish a `github-release` job creates (or, on a re-run, updates)
+  the tag's release: notes are the tag's own `CHANGELOG.md` section
+  (`scripts/release_notes.py`), assets the published wheel and sdist
+  (`scripts/github_release.sh`). The same notes check runs before the build,
+  so a tag whose section is missing, empty or undated fails before anything
+  reaches PyPI. attestation's release is marked Latest; a schema release
+  never is. The page had stopped at 0.2.0.
+
+## [0.5.1] - 2026-12-07
+
+### Added
+
 - **`attest mlflow pull URL`: an opt-in, read-only MLflow tracking-server
   reader** behind a new flag, `ATTEST_MLFLOW_WEB` (default off, read when the
   reader is built, like `ATTEST_CITATION_WEB`; the offline-guarantee note now
@@ -53,57 +78,6 @@ commit that carries the reasoning rather than repeating it; `git log
   `ATTEST_NOTIFY_WEBHOOK_URL` / `ATTEST_NOTIFY_WEBHOOK_TOKEN`, never logged, no
   redirects. No new MCP tool (still 55). Spec:
   docs/superpowers/specs/2026-11-28-heartbeat-watch-notify-design.md.
-
-### Fixed
-
-- `attest runs scan` crashed (`sqlite3.IntegrityError`) when a project held
-  two byte-identical copies of a run directory (a backup, an rsync): both were
-  named `<run_id>@<digest12>`. Identical records are now imported once and
-  the copies reported under LOSSY; a re-execution (same run_id, different
-  record) is still imported once per record, each named by its digest.
-
-### Changed
-
-- **The MLflow exporter reads MLflow 3 logged models**, matching the ledger
-  adapter: each model a run declares in `run.outputs.model_outputs` becomes
-  `output` data `models/<model_id>/<path>` (sha256), and a registered version
-  now traces to the exporter's own records. `ext.mlflow.logged_models` is
-  written only when non-empty, so the committed sweep re-exports
-  byte-identically. Spec:
-  docs/superpowers/specs/2026-11-28-mlflow-logged-models-design.md.
-
-- **CI runs through shared reusable workflows** (roadmap 39, stage 1):
-  `.github/workflows/reusable-{python-gates,pre-commit,wheel-smoke}.yml`,
-  `workflow_call`-only with typed inputs, called here by local path and by
-  smeltery and ferric by pinned SHA (stage 2). `gates`, `wheel smoke test` and
-  both release build jobs call them, so their checks now read `<name> /
-  <called job>`; a new `pre-commit` job runs the hooks as-is. Publishing stays
-  in release.yml's top-level jobs (PyPI trusted publishing does not work from
-  a reusable workflow), and the release guard now also checks every built
-  file's version against the tag. Every action is pinned by commit SHA. Spec:
-  docs/superpowers/specs/2026-11-20-shared-ci-templates-design.md.
-
-- **MCP SDK upgraded to mcp 2.3.0 (was 1.28.1).** smeltery's `[mcp]` extra
-  needs `mcp>=2.3`, so the two servers could not share one environment; they
-  now resolve together. The server is `mcp.server.mcpserver.MCPServer` (2.x's
-  name for FastMCP). No agent-visible change: every tool listing (55 tools;
-  feed 22 / provenance 14 / knowledge 17 / symbolic 9 expanded, 2 each
-  without) and every sampled call result is byte-identical to 1.28.1 apart
-  from the protocol's own `resultType`, and a 1.28.1 client (Hermes pins
-  one) still gets identical results. A 2.x client's opening `server/discover`
-  probe, which the 1.x server rejected with pydantic errors in its stderr
-  before falling back to `initialize`, now negotiates protocol 2026-07-28.
-  `examples/flows/mcp_e2e.py` drives `mcp.client.Client` and reports a
-  `<handshake>` row that fails on a legacy fallback (so
-  `examples/agents` now prints `21 calls`).
-
-- **attestation reads its file digests and git state from attestation-schema
-  0.2.0** (`sha256_file`, `git_state`): `run_record/verify.py`, `figures.py`,
-  `run_record/build.py` and `prereg.py` drop their copies, and the floor is
-  now `attestation-schema>=0.2.0` -- release `schema-v0.2.0` first
-  (`2026-11-19-dependency-identity-design.md`, Decision 5).
-
-### Added
 
 - **`attest runs plan FAMILY`: a seed-replication plan for arms that do not
   separate.** `replan.py` (pure, stdlib; no randomness) reads a `runs.compare`
@@ -153,70 +127,6 @@ commit that carries the reasoning rather than repeating it; `git log
   skip is a failure. The lock gains the extras' resolution and bumps
   `huggingface-hub` 1.28.0 -> 1.31.0 (transformers' floor). No format changed
   (`2026-11-19-training-callbacks-design.md`).
-
-## attestation-schema [0.3.0] - Unreleased
-
-The schema package's own release line (tag `schema-v0.3.0`). Adds the draft
-`attestation.heartbeat/1` sidecar (`HeartbeatWriter`, `read_heartbeat`,
-`heartbeat-1.schema.json`) and a `heartbeat=` option on both training
-callbacks (default on). Every frozen format is byte-identical
-(`test_frozen.py` only gains a draft entry): the heartbeat is a sidecar
-because `state.json` could not take a field. Spec:
-`2026-11-28-heartbeat-watch-notify-design.md`.
-
-## attestation-schema [0.2.0] - never released
-
-Prepared 2026-11-20 but never tagged: as of 2026-12-03 there is no
-`schema-v0.2.0` tag and PyPI has only 0.1.0, so these changes ship in 0.3.0.
-The schema package's own release line; attestation's sections are the others. The first release with everything since 0.1.0's
-freeze; no format changed (`test_frozen.py` untouched, every byte the same).
-
-### Added
-
-- `attestation_schema.__version__` (installed metadata, a source-tree
-  fallback pinned to `pyproject.toml`), so a producer can test for a feature
-  by version rather than by trying an import (smeltery's dataset finding 8).
-- **One dependency-identity rule:** `package_identity(dist, module=None)`
-  (and its pure core `dependency_identity`, plus `build_stamp`) replaces
-  smeltery's and the callbacks' divergent copies. Decided per input: an
-  index install is `verified` only when the loaded module's `__version__`
-  agrees; a missing `INSTALLER` is no source and never verified; conda,
-  mamba and micromamba are `conda`, `inferred`; other installers are `null`
-  (rpm/debian: `system`); a directory install takes a git probe and stays
-  `inferred`; `vcs_info` without a commit keeps its source and is
-  `inferred`; any module exposing `__build__ == {"git_sha", "dirty"}` is a
-  verified build stamp (`2026-11-19-dependency-identity-design.md`).
-- `strip_credentials(url)`, exactly the reader's credential rule inverted
-  (any scheme's password, a web scheme's user name; a `url:` source's query;
-  `ssh://git@` kept), tested against the reader; `git_state(dir)` and
-  `sha256_file(path)`.
-- From earlier in this cycle, first released here: `attestation.dataset/1`
-  (DRAFT) and `resolve_lineage`; the conformance suite and its opt-in pytest
-  plugin (`[conformance]`); the Hugging Face and Lightning training
-  callbacks (`[hf]`, `[lightning]`); attestation's Unreleased section above
-  and its 0.5.1 section below carry their entries.
-
-### Changed
-
-- Every writer (record, state, history, both manifest writers, the dataset
-  record) goes through one `_atomic_write`: unique temporary name, fsync,
-  atomic rename or no-clobber link, directory fsync. The manifest writers
-  did not fsync before, while `run.json` did, so a crash could keep a record
-  and lose the manifest it binds; `layout.write_manifest` and
-  `dataset.write_dataset_manifest` now share one body.
-- The training callbacks' dependencies follow the shared rule above:
-  archive installs and VCS installs without a commit are no longer
-  `verified`, and an unknown VCS no longer writes a source the reader
-  refuses.
-
-## [0.5.1] - not published
-
-The `v0.5.1` tag (2026-11-19) points at a commit whose pyproject still says
-0.5.0, so the release workflow's "Tag matches pyproject version" check failed
-and nothing reached PyPI (latest there: 0.5.0). This version now also needs
-attestation-schema >= 0.3.0 on PyPI first.
-
-### Added
 
 - **Dataset records and end-to-end lineage (attestation-schema
   `attestation.dataset/1`, DRAFT, roadmap 32).** A new record kind beside the
@@ -438,6 +348,102 @@ attestation-schema >= 0.3.0 on PyPI first.
   `$HERMES_HOME/attestation/keys/` (mode 0600); `ATTEST_RECORD_KEY` names
   another. `cryptography` is now a direct dependency (it was already installed
   through `mcp`). See `docs/superpowers/specs/2026-10-17-run-record-design.md`.
+
+### Changed
+
+- **The MLflow exporter reads MLflow 3 logged models**, matching the ledger
+  adapter: each model a run declares in `run.outputs.model_outputs` becomes
+  `output` data `models/<model_id>/<path>` (sha256), and a registered version
+  now traces to the exporter's own records. `ext.mlflow.logged_models` is
+  written only when non-empty, so the committed sweep re-exports
+  byte-identically. Spec:
+  docs/superpowers/specs/2026-11-28-mlflow-logged-models-design.md.
+
+- **CI runs through shared reusable workflows** (roadmap 39, stage 1):
+  `.github/workflows/reusable-{python-gates,pre-commit,wheel-smoke}.yml`,
+  `workflow_call`-only with typed inputs, called here by local path and by
+  smeltery and ferric by pinned SHA (stage 2). `gates`, `wheel smoke test` and
+  both release build jobs call them, so their checks now read `<name> /
+  <called job>`; a new `pre-commit` job runs the hooks as-is. Publishing stays
+  in release.yml's top-level jobs (PyPI trusted publishing does not work from
+  a reusable workflow), and the release guard now also checks every built
+  file's version against the tag. Every action is pinned by commit SHA. Spec:
+  docs/superpowers/specs/2026-11-20-shared-ci-templates-design.md.
+
+- **MCP SDK upgraded to mcp 2.3.0 (was 1.28.1).** smeltery's `[mcp]` extra
+  needs `mcp>=2.3`, so the two servers could not share one environment; they
+  now resolve together. The server is `mcp.server.mcpserver.MCPServer` (2.x's
+  name for FastMCP). No agent-visible change: every tool listing (55 tools;
+  feed 22 / provenance 14 / knowledge 17 / symbolic 9 expanded, 2 each
+  without) and every sampled call result is byte-identical to 1.28.1 apart
+  from the protocol's own `resultType`, and a 1.28.1 client (Hermes pins
+  one) still gets identical results. A 2.x client's opening `server/discover`
+  probe, which the 1.x server rejected with pydantic errors in its stderr
+  before falling back to `initialize`, now negotiates protocol 2026-07-28.
+  `examples/flows/mcp_e2e.py` drives `mcp.client.Client` and reports a
+  `<handshake>` row that fails on a legacy fallback (so
+  `examples/agents` now prints `21 calls`).
+
+- **attestation reads its file digests and git state from attestation-schema
+  0.2.0** (`sha256_file`, `git_state`): `run_record/verify.py`, `figures.py`,
+  `run_record/build.py` and `prereg.py` drop their copies, and the floor is
+  now `attestation-schema>=0.2.0` -- release `schema-v0.2.0` first
+  (`2026-11-19-dependency-identity-design.md`, Decision 5).
+
+## attestation-schema [0.3.0] - 2026-12-07
+
+The schema package's own release line (tag `schema-v0.3.0`). Adds the draft
+`attestation.heartbeat/1` sidecar (`HeartbeatWriter`, `read_heartbeat`,
+`heartbeat-1.schema.json`) and a `heartbeat=` option on both training
+callbacks (default on). Every frozen format is byte-identical
+(`test_frozen.py` only gains a draft entry): the heartbeat is a sidecar
+because `state.json` could not take a field. Spec:
+`2026-11-28-heartbeat-watch-notify-design.md`.
+
+## attestation-schema [0.2.0] - not published
+
+Never published: PyPI went from 0.1.0 to 0.3.0, so everything below first
+ships in 0.3.0. The schema package's own release line; attestation's
+sections are the others. Everything since 0.1.0's freeze; no format changed
+(`test_frozen.py` untouched, every byte the same).
+
+### Added
+
+- `attestation_schema.__version__` (installed metadata, a source-tree
+  fallback pinned to `pyproject.toml`), so a producer can test for a feature
+  by version rather than by trying an import (smeltery's dataset finding 8).
+- **One dependency-identity rule:** `package_identity(dist, module=None)`
+  (and its pure core `dependency_identity`, plus `build_stamp`) replaces
+  smeltery's and the callbacks' divergent copies. Decided per input: an
+  index install is `verified` only when the loaded module's `__version__`
+  agrees; a missing `INSTALLER` is no source and never verified; conda,
+  mamba and micromamba are `conda`, `inferred`; other installers are `null`
+  (rpm/debian: `system`); a directory install takes a git probe and stays
+  `inferred`; `vcs_info` without a commit keeps its source and is
+  `inferred`; any module exposing `__build__ == {"git_sha", "dirty"}` is a
+  verified build stamp (`2026-11-19-dependency-identity-design.md`).
+- `strip_credentials(url)`, exactly the reader's credential rule inverted
+  (any scheme's password, a web scheme's user name; a `url:` source's query;
+  `ssh://git@` kept), tested against the reader; `git_state(dir)` and
+  `sha256_file(path)`.
+- From earlier in this cycle, first released here: `attestation.dataset/1`
+  (DRAFT) and `resolve_lineage`; the conformance suite and its opt-in pytest
+  plugin (`[conformance]`); the Hugging Face and Lightning training
+  callbacks (`[hf]`, `[lightning]`); attestation's 0.5.1 section above
+  carries their entries.
+
+### Changed
+
+- Every writer (record, state, history, both manifest writers, the dataset
+  record) goes through one `_atomic_write`: unique temporary name, fsync,
+  atomic rename or no-clobber link, directory fsync. The manifest writers
+  did not fsync before, while `run.json` did, so a crash could keep a record
+  and lose the manifest it binds; `layout.write_manifest` and
+  `dataset.write_dataset_manifest` now share one body.
+- The training callbacks' dependencies follow the shared rule above:
+  archive installs and VCS installs without a commit are no longer
+  `verified`, and an unknown VCS no longer writes a source the reader
+  refuses.
 
 ## [0.5.0] - 2026-10-06
 
