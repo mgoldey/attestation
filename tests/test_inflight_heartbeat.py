@@ -153,3 +153,29 @@ def test_status_still_writes_nothing_with_a_beat_present(tmp_path):
     before = {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*") if p.is_file()}
     inflight.status(tmp_path, now=NOW)
     assert before == {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*") if p.is_file()}
+
+
+def test_the_cli_says_a_remote_beats_pid_is_unchecked_not_alive_or_gone(tmp_path, capsys):
+    """A Temporal worker beats from another host: pid_alive is None, and the CLI says why
+    (PID-UNCHECKED plus one legend line) rather than leaving a reader to take silence as "alive".
+    Spec: 2026-12-03-cross-repo-flow-design."""
+    from attestation import cli
+
+    remote = _run(tmp_path, "remote")
+    _beat(remote, hours_ago=0.001, run_id="remote", host="a-temporal-worker")
+    local = _run(tmp_path, "local")
+    _beat(local, hours_ago=0.001, run_id="local")
+    assert cli.main(["runs", "status", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    lines = {ln.split()[-2]: ln for ln in out.splitlines() if ln.strip().startswith("running")}
+    assert "PID-UNCHECKED" in lines["remote"] and "PID-GONE" not in lines["remote"]
+    assert "PID-UNCHECKED" not in lines["local"]
+    assert out.count("PID-UNCHECKED: the heartbeat came from another host") == 1
+
+
+def test_no_beat_means_no_pid_label_at_all(tmp_path, capsys):
+    from attestation import cli
+
+    _run(tmp_path, "quiet")
+    assert cli.main(["runs", "status", "--root", str(tmp_path)]) == 0
+    assert "PID-" not in capsys.readouterr().out

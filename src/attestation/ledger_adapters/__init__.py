@@ -26,7 +26,7 @@ from typing import Any, Protocol
 
 import attestation_schema as schema
 
-from attestation.ledger_adapters import generic, mlflow_server, mlflow_sync
+from attestation.ledger_adapters import core, generic, mlflow_server, mlflow_sync
 from attestation.ledger_adapters.core import CORE
 from attestation.ledger_adapters.found import IMPORT_NAMESPACE
 from attestation.ledger_adapters.trackers import LEGACY_ADAPTERS
@@ -124,6 +124,38 @@ def _quarantine(found: Any, adapter: str, exc: schema.RecordError) -> Quarantine
     return Quarantined(str(found.source_path), adapter, list(rules), list(reasons))
 
 
+def _reader_notes(adapter: str, skipped: list[str], copies: list[str]) -> list[str]:
+    """What one reader did not import as found: identical copies, non-finite values."""
+    notes = []
+    if copies:
+        shown = "; ".join(copies[:5]) + ("; ..." if len(copies) > 5 else "")
+        notes.append(
+            f"the {adapter} reader imported {len(copies)} byte-identical cop"
+            f"{'y' if len(copies) == 1 else 'ies'} of a record once (copy = kept): {shown}"
+        )
+    if skipped:
+        names = sorted(set(skipped))
+        shown = ", ".join(names[:8]) + (", ..." if len(names) > 8 else "")
+        notes.append(
+            f"the {adapter} reader skipped {len(skipped)} non-finite value(s)"
+            f" (NaN/inf: not measured, not stored): {shown}"
+        )
+    return notes
+
+
+def _name_taken(out: ImportResult, adapter: str, found: Any) -> bool:
+    """True (and noted) when an earlier import holds `found`'s name. Two
+    records under one ledger name would fail the runs table's key mid-scan;
+    no adapter should produce it, so it is said rather than raised."""
+    if not any(i.name == found.name for i in out.imported):
+        return False
+    out.lossy.append(
+        f"the {adapter} reader named two records {found.name!r};"
+        f" {found.source_path} was not imported"
+    )
+    return True
+
+
 def import_project(root: Path, adapters: Iterable[Adapter] = ADAPTERS) -> ImportResult:
     """Every run under one project directory, as validated core records.
 
@@ -135,21 +167,17 @@ def import_project(root: Path, adapters: Iterable[Adapter] = ADAPTERS) -> Import
     for adapter in adapters:
         if not adapter.detect(root):
             continue
-        with generic.skipped_non_finite() as skipped:
+        with generic.skipped_non_finite() as skipped, core.identical_copies() as copies:
             found_items = list(adapter.scan(root, taken))
-        if skipped:
-            names = sorted(set(skipped))
-            shown = ", ".join(names[:8]) + (", ..." if len(names) > 8 else "")
-            out.lossy.append(
-                f"the {adapter.name} reader skipped {len(skipped)} non-finite value(s)"
-                f" (NaN/inf: not measured, not stored): {shown}"
-            )
+        out.lossy += _reader_notes(adapter.name, skipped, copies)
         for found in found_items:
             try:
                 record = adapter.to_core_record(found)
             except schema.RecordError as exc:
                 out.refused.append(f"{found.source_path}: {exc}")
                 out.quarantined.append(_quarantine(found, adapter.name, exc))
+                continue
+            if _name_taken(out, adapter.name, found):
                 continue
             out.imported.append(Imported(record, found.name, found.source_path, adapter.name))
     return out

@@ -9,6 +9,27 @@ commit that carries the reasoning rather than repeating it; `git log
 
 ## [Unreleased]
 
+### Added
+
+- **A cross-repo workflow (`cross-repo.yml`) for the smeltery -> attestation
+  flow**: smeltery's attestation-schema pin checked against PyPI
+  (`scripts/check_producer_pin.py`), smeltery's attestation tests run against
+  this checkout's schema, one job driven through `attest runs status/watch/
+  scan` with each repo in its own environment (`scripts/cross_repo_flow.py`),
+  and the committed smeltery fixture compared with what smeltery's main writes
+  (`scripts/check_smeltery_fixture.py`). Spec:
+  docs/superpowers/specs/2026-12-03-cross-repo-flow-design.md.
+- `attest runs status` labels a heartbeat from another host `PID-UNCHECKED`
+  (with a legend line) instead of printing the same blank as "no beat".
+
+### Fixed
+
+- `attest runs scan` crashed (`sqlite3.IntegrityError`) when a project held
+  two byte-identical copies of a run directory (a backup, an rsync): both were
+  named `<run_id>@<digest12>`. Identical records are now imported once and
+  the copies reported under LOSSY; a re-execution (same run_id, different
+  record) is still imported once per record, each named by its digest.
+
 ### Changed
 
 - **The release workflow keeps the GitHub Releases page in step with PyPI.**

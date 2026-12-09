@@ -1672,6 +1672,18 @@ def _age(seconds: float | None) -> str:
     return f"{s // 60}m" if s >= 60 else f"{s}s"
 
 
+_PID_UNCHECKED = (
+    "PID-UNCHECKED: the heartbeat came from another host (a remote worker), so whether its process"
+    " still exists cannot be asked from here; only the beat's age is evidence"
+)
+
+
+def _print_pid_legend(rows) -> None:
+    """The PID-UNCHECKED legend, once, when a row carries that label."""
+    if any(r.pid_alive is None and r.heartbeat_age_s is not None for r in rows):
+        print(_PID_UNCHECKED)
+
+
 def _status_line(row) -> str:
     """One `attest runs status` row: state, ages, where, and what the file says."""
     state = row.state or "?"
@@ -1679,6 +1691,8 @@ def _status_line(row) -> str:
         state += " STALE"
     if row.pid_alive is False:
         state += " PID-GONE"
+    elif row.pid_alive is None and row.heartbeat_age_s is not None:
+        state += " PID-UNCHECKED"  # a beat from another host: nothing here can ask (_PID_UNCHECKED)
     if row.kind == "lagging":
         state += f" (record: {row.record_status})"
     ident = f"{row.run_id}  {row.backend}:{row.job_id}" if row.run_id else ""
@@ -1724,6 +1738,7 @@ def cmd_runs_status(args: argparse.Namespace) -> int:
         for row in group:
             print(_status_line(row))
         print()
+    _print_pid_legend(rows)
     print(inflight.summary(out["counts"]))
     return 0
 

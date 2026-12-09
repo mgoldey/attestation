@@ -14,8 +14,11 @@ Specs: docs/superpowers/specs/2026-11-19-ledger-reads-core-records-design.md,
 docs/superpowers/specs/2026-11-19-conformance-suite-design.md (Decision 3).
 """
 
+import contextlib
+import contextvars
 import os
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -97,6 +100,52 @@ def _read(run_dir: Path) -> tuple[schema.RunRecord | None, schema.RecordError | 
     return report.record, None
 
 
+# Byte-identical records in two run directories (a backup, an rsync, a copied
+# project) are ONE run, not a re-execution: same digest, same run_id, same
+# times. Importing both named them identically and crashed the scan on the
+# runs table's key (found 2026-12-03 copying a smeltery run dir); naming them
+# apart would count one run twice (replicate pooling sees a repeated seed).
+# So the first by path is imported and the others are reported, per project,
+# through this scan-scoped collector, as `skipped_non_finite` reports values.
+_COPIES: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar(
+    "identical_copies", default=None
+)
+
+
+@contextlib.contextmanager
+def identical_copies() -> Iterator[list[str]]:
+    """Collect, inside the block, a note per run directory skipped as a
+    byte-identical copy of another (`<copy> = <kept>`)."""
+    collected: list[str] = []
+    token = _COPIES.set(collected)
+    try:
+        yield collected
+    finally:
+        _COPIES.reset(token)
+
+
+def _drop_copies(
+    dirs: list[Path], read: list[tuple[schema.RunRecord | None, schema.RecordError | None]]
+) -> tuple[list[Path], list[tuple[schema.RunRecord | None, schema.RecordError | None]]]:
+    """The run directories with every byte-identical copy of an earlier
+    record removed (each noted in `identical_copies`). A quarantined
+    directory is never a copy: it is reported on its own."""
+    first: dict[str, Path] = {}
+    keep_dirs, keep_read = [], []
+    notes = _COPIES.get()
+    for d, (record, error) in zip(dirs, read, strict=True):
+        if record is not None:
+            digest = schema.record_digest(record)
+            if digest in first:
+                if notes is not None:
+                    notes.append(f"{d} = {first[digest]}")
+                continue
+            first[digest] = d
+        keep_dirs.append(d)
+        keep_read.append((record, error))
+    return keep_dirs, keep_read
+
+
 def _names(records: list[schema.RunRecord | None], taken: set[str]) -> list[str]:
     """The ledger name of each record: its `run_id`, unless that is shared.
 
@@ -129,7 +178,7 @@ class CoreAdapter:
         """Every record under `path`, read, named, its names claimed in `taken`."""
         taken = set() if taken is None else taken
         dirs = run_dirs(path)
-        read = [_read(d) for d in dirs]
+        dirs, read = _drop_copies(dirs, [_read(d) for d in dirs])
         names = _names([r for r, _ in read], taken)
         taken.update(n for n in names if n)
         return [
