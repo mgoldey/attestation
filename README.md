@@ -165,7 +165,7 @@ the suite asserts. Fifteen of the sixteen need nothing but Python:
 
 The sixteenth, `prompt-evals/`, needs a model server at `LLM_BASE_URL`.
 [examples/README.md](examples/README.md) is the catalogue, with a runtime for
-each, and [demos/](demos/README.md) holds scripts that record these surfaces on video. The
+each, and `demos/` holds scripts that record these surfaces on video. The
 most thorough is `flows/`:
 
 ```bash
