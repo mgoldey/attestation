@@ -1,4 +1,4 @@
-<!-- stack-overview v1 2026-11-20 -->
+<!-- stack-overview v2 2026-12-07 -->
 # The stack: ferric, smeltery and attestation
 
 Three projects, three layers. **ferric** computes (a Rust quantum chemistry
@@ -20,7 +20,8 @@ this page is the one map across them.
 ```text
   attestation   reads core run records, checks claims, serves MCP tools
        ^          (imports neither smeltery nor ferric)
-       :  files only: <run dir>/attestation/run.json, dataset.json, digests.json
+       :  files only: <run dir>/attestation/run.json, state.json, heartbeat.json,
+       :              digests.json; <dataset dir>/attestation/dataset.json
        :
   smeltery      funnel, MCP server, jobs, dataset export
        |          (optional extra: attestation-schema, never attestation)
@@ -59,15 +60,22 @@ smeltery and attestation share is a run directory on disk.
    `digests.json` manifest binding every file in the run directory. attestation
    scans, ranks and checks claims against these records. A record that fails
    the schema's conformance check is quarantined rather than guessed at.
-3. **Job state.** A submitted job can also write `attestation/state.json`
-   (`attestation.state/1`). attestation's `runs.status` reads it at query time
-   to list runs that are in flight, lagging or unrecorded.
+3. **Job state and liveness.** A submitted job also writes
+   `attestation/state.json` (`attestation.state/1`, frozen), which changes only
+   on a transition. While it runs, the process doing the work keeps
+   `attestation/heartbeat.json` (`attestation.heartbeat/1`, a draft sidecar,
+   attestation-schema 0.3.0) current: smeltery's job backends beat as each SCF
+   and stage finishes. attestation's `runs.status` reads both at query time to
+   list runs that are in flight, lagging or unrecorded, using a fresh beat as
+   evidence that a job is alive, never as a verdict; `attest runs watch`
+   reports the transitions. ferric writes neither: it is a library, and the
+   process that calls it owns the job.
 4. **Datasets and lineage.** `smeltery export dataset` writes dataset
    directories (`attestation.dataset/1`, still a draft schema). `attest runs
    lineage` follows a training run's data digests to those datasets and back to
    the runs that produced them, by digest only, and reports broken or
    unverified links. Reading a dataset directory needs `attestation-schema`
-   0.2.0 or later.
+   0.3.0 or later (0.2.0 was never published).
 5. **ferric's own outputs.** `ferric.qcschema.run` takes and returns QCSchema
    dicts, and `ferric.mlip` writes extended XYZ and ASE databases for ML
    potential training, each frame carrying `ferric_git_sha` and `ferric_dirty`
@@ -91,10 +99,9 @@ Install what you need; none of it is required by the others.
 - **A set of versions known to work together:** smeltery's
   `compat/stack.toml` names it, `docs/compatibility.md` shows which ferric
   versions each smeltery passed against, and a CI job (`cross-server`) drives
-  both MCP servers over stdio as an agent would. As of 2026-11-20 the pinned
-  set runs attestation in its own environment, because smeltery's
-  `attestation` extra caps `attestation-schema` below 0.2 while attestation
-  requires 0.2 or later.
+  both MCP servers over stdio as an agent would. The pinned set runs
+  attestation in its own environment, sharing only the run directory with
+  smeltery.
 
 Which releases are on PyPI changes. The Claude guide and `compat/stack.toml`
 say what was true when they were last checked; this page does not repeat it.
