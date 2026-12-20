@@ -226,7 +226,7 @@ def test_the_concepts_page_defines_the_first_ten_minutes():
     assert not missing, f"docs/concepts.md does not define: {missing}"
 
 
-STACK_HEADER = "<!-- stack-overview v1 2026-11-20 -->"
+STACK_HEADER = "<!-- stack-overview v2 2026-12-07 -->"
 
 
 def test_the_stack_overview_is_the_mirrored_page():
