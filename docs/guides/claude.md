@@ -29,7 +29,7 @@ for `smeltery[mcp,attestation]`. Check with `uvx pip index versions attestation`
 
 Each server runs in its **own** environment here, one `uvx` per server, so
 neither can break the other. They no longer have to: attestation now pins
-`mcp==2.3.0`, the line `smeltery[mcp]` needs (`mcp>=2.3`), so both also install
+`mcp==2.4.1`, the line `smeltery[mcp]` needs (`mcp>=2.3`), so both also install
 into one environment if you prefer that.
 
 ## One-line install, per server

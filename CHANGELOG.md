@@ -41,6 +41,13 @@ commit that carries the reasoning rather than repeating it; `git log
   reaches PyPI. attestation's release is marked Latest; a schema release
   never is. The page had stopped at 0.2.0.
 
+- **MCP SDK upgraded to mcp 2.4.1 (was 2.3.0).** Still an exact pin; smeltery's
+  pinned stack agrees with it and can now move too. Two changes an agent can
+  see, both the SDK's: a tool result's text is compact JSON rather than
+  `indent=2` (same fields, fewer characters), and tool schemas no longer carry
+  the titles pydantic derives from parameter names. The response-size tests now
+  measure the compact form and check it against a real call.
+
 ## [0.5.1] - 2026-12-07
 
 ### Added
