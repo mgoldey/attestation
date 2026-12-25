@@ -31,17 +31,20 @@ from attestation.mcp import feed as feed_mod
 def emitted(payload) -> int:
     """Characters the MODEL receives, not the characters we happened to measure.
 
-    Every budget in this file measured `json.dumps(out)` -- compact, no spaces.
-    MCPServer serialises tool results with `indent=2`, a measured 1.238x
-    inflation on a real response: 1562 compact became 1934 emitted. So the
-    guards were green while 27 of 30 default calls against the live database
-    exceeded 2000 as actually sent, which is precisely the payload the module
-    docstring says gemma4:e2b could not render.
+    Every budget in this file once measured default `json.dumps(out)` while
+    MCPServer serialised tool results with `indent=2`, a measured 1.238x on a
+    real response: 1562 became 1934 emitted. So the guards were green while 27
+    of 30 default calls against the live database exceeded 2000 as actually
+    sent, which is precisely the payload the module docstring says gemma4:e2b
+    could not render.
+
+    Since mcp 2.4 the SDK sends compact JSON: no spaces, non-ASCII unescaped.
+    test_emitted_size_is_what_is_measured holds this form to a real tool call.
 
     A budget that measures something other than what the caller receives is
     not a budget.
     """
-    return len(json.dumps(payload, indent=2))
+    return len(json.dumps(payload, separators=(",", ":"), ensure_ascii=False))
 
 
 # The invariant is PER ITEM, not per response: a caller who explicitly asks
@@ -72,9 +75,9 @@ def _row_budget(extra: int = 0) -> int:
     )
 
     fields = MAX_TITLE_CHARS + MAX_URL_CHARS + MAX_SOURCE_CHARS + MAX_TAGS_SHOWN * MAX_TAG_CHARS
-    # 200 covers the JSON scaffolding AS EMITTED: keys, quotes, commas, plus
-    # indent=2's newlines and leading spaces, which cost ~50 more per row than
-    # the compact form these budgets were originally derived against.
+    # 200 covers the JSON scaffolding: keys, quotes, commas. It was sized for
+    # the indent=2 text mcp sent before 2.4, ~50 more per row than the compact
+    # form it sends now, so it has that much slack.
     return fields + 200 + extra
 
 
@@ -87,7 +90,7 @@ MAX_SEARCH_ITEM_CHARS = _row_budget(60)
 # cost, plus the envelope. A fixed 2000 disagreed with the caps -- 4 rows at
 # the permitted 496 is already 1984, leaving 16 chars for ok/message/
 # ranking_quality, which alone measures 245-393. That contradiction was
-# invisible because the guard measured COMPACT json while MCPServer emits
+# invisible because the guard measured COMPACT json while MCPServer then sent
 # indent=2 (1.238x), so all five live personas exceeded 2000 as actually sent.
 def _response_budget() -> int:
     from attestation.mcp.feed import DEFAULT_LIST_LIMIT
@@ -491,19 +494,29 @@ def test_the_item_budget_is_at_least_what_the_field_caps_permit(stocked):
 def test_emitted_size_is_what_is_measured(stocked):
     """The guard must measure what MCPServer sends, not what we serialise here.
 
-    Every budget in this file measured compact `json.dumps`. MCPServer emits
-    `indent=2` -- a measured 1.238x on a real response (1562 -> 1934) -- so all
+    Every budget in this file once measured a form the SDK did not send, so all
     five live personas exceeded 2000 on feed.search as actually sent while
-    every test here was green.
+    every test here was green. The SDK's form also moves under a version bump:
+    mcp 2.3 sent `indent=2`, 2.4 sends compact JSON.
 
-    Anchored in the difference itself, so reverting `emitted()` to compact
-    fails: a fixture cheap enough to fit either way cannot catch that.
+    Anchored in a real tool call, so `emitted()` drifting from the SDK, in
+    either direction, fails here.
     """
-    out = feed_mod._list_feed("ana")
-    assert emitted(out) > len(json.dumps(out)), (
-        "emitted() is not measuring the indented form MCPServer actually sends"
+    import asyncio
+
+    from mcp.server.mcpserver import MCPServer
+
+    from attestation.mcp import register_all
+
+    server = MCPServer("emitted-form")
+    register_all(server)
+    result = asyncio.run(server.call_tool("feed.list", {"user": "ana"}))
+    text = result.content[0].text
+    payload = json.loads(text)
+    assert payload["items"], "an empty listing would measure nothing"
+    assert emitted(payload) == len(text), (
+        "emitted() is not measuring the form MCPServer actually sends"
     )
-    assert emitted(out) / len(json.dumps(out)) > 1.1
 
 
 def test_the_digest_has_a_stated_budget_too(stocked):
@@ -770,7 +783,7 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
                 ((group % 40) + 1, f"g{group}_concept_{member}"),
             )
     # feed.persona_status(user=None) lists every persona -- `stocked` seeds
-    # only "ana", and one row is 131 chars, under the census's 250-char
+    # only "ana", and one row is 131 chars, under the census's 200-char
     # "thin" floor. A few more make the no-user branch a real measurement
     # rather than an accidentally-empty-looking one.
     for extra in ("bel", "cid", "dov"):
@@ -783,6 +796,13 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
         " VALUES ('p', 'r', 'f', 'recorded', '/tmp/r.json')"
     )
     run_id = conn.execute("SELECT id FROM runs WHERE name = 'r'").fetchone()[0]
+    # Enough runs that runs.list's own limits bind.
+    for i in range(30):
+        conn.execute(
+            "INSERT INTO runs(project, name, family, status, source_path)"
+            " VALUES ('p', ?, 'f', 'recorded', ?)",
+            (f"r_seed_{i}", f"/tmp/r_seed_{i}.json"),
+        )
     for i in range(500):
         conn.execute(
             "INSERT INTO run_metrics(run_id, metric, value, step, split)"
@@ -800,7 +820,9 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
     # own tests, not here.
     calls = {
         "feed.list": {"user": "ana"},
-        "feed.search": {"user": "ana", "query": "topic"},
+        # A word every fixture title carries: "topic" matched nothing, so this
+        # measured an empty result set until the compact text exposed it.
+        "feed.search": {"user": "ana", "query": "retraction"},
         "feed.digest": {"user": "ana"},
         "feed.read": {"user": "ana", "item_id": 1},
         "feed.persona_status": {"user": "ana"},
@@ -820,7 +842,7 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
         "feed.list@max": {"user": "ana", "limit": _shared.MAX_LIST_LIMIT},
         "feed.search@max": {
             "user": "ana",
-            "query": "topic",
+            "query": "retraction",
             "limit": feed_mod.MAX_SEARCH_LIMIT,
         },
         "feed.digest@max": {"user": "ana", "per_topic": 20, "limit": 30},
@@ -844,8 +866,9 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
             # return structured output (an Answer), so they carry `answer` rather
             # than the `ok` envelope.
             assert text, f"{name} returned no text; the census measured nothing"
-            marker = "answer" if name.endswith(".ask") else '"ok": true'
-            assert marker in text.lower(), f"{name} returned no payload: {text[:120]}"
+            payload = json.loads(text)
+            real = "answer" in payload if name.endswith(".ask") else payload.get("ok") is True
+            assert real, f"{name} returned no payload: {text[:120]}"
             # Non-empty is not enough: a tool that found nothing to return
             # measures its own empty state, not its size. Verified -- the first
             # fixture gave every item the same tags, so kg.communities produced
@@ -860,8 +883,9 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
 
     # Each tool must have produced a real payload, or the census is measuring
     # empty states. These floors are deliberately low -- they catch "returned
-    # nothing", not "returned a bit less than usual".
-    thin = {n: v for n, v in measured.items() if v < 250}
+    # nothing", not "returned a bit less than usual". 200 is the old 250 in the
+    # compact form (indent=2 cost 1.238x).
+    thin = {n: v for n, v in measured.items() if v < 200}
     assert not thin, f"these returned an empty-looking payload, so nothing was measured: {thin}"
     assert not oversized, f"over the {HARD_RESPONSE_CEILING}-char ceiling as emitted: " + ", ".join(
         oversized

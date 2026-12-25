@@ -11,11 +11,11 @@ it is just an httpx client.
 
 import logging
 
-# mcp 2.x renamed FastMCP to MCPServer; registration, schemas and the
-# indent=2 JSON text of a dict result are unchanged (measured: every tool
-# listing and call result byte-identical to mcp 1.28.1 apart from the
-# protocol's own `resultType`). The 2.x server also answers the
-# `server/discover` probe a 2.x client opens with, which 1.x rejected.
+# mcp 2.x renamed FastMCP to MCPServer; registration is unchanged. Since 2.4
+# a dict result's text is compact JSON (it was indent=2 through 2.3) and the
+# generated schemas omit the titles pydantic derives from parameter names.
+# The 2.x server also answers the `server/discover` probe a 2.x client opens
+# with, which 1.x rejected.
 from mcp.server.mcpserver import MCPServer
 
 from attestation.mcp import register_all
