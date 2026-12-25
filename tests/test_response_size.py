@@ -783,7 +783,7 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
                 ((group % 40) + 1, f"g{group}_concept_{member}"),
             )
     # feed.persona_status(user=None) lists every persona -- `stocked` seeds
-    # only "ana", and one row is 131 chars, under the census's 250-char
+    # only "ana", and one row is 131 chars, under the census's 200-char
     # "thin" floor. A few more make the no-user branch a real measurement
     # rather than an accidentally-empty-looking one.
     for extra in ("bel", "cid", "dov"):
@@ -796,6 +796,13 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
         " VALUES ('p', 'r', 'f', 'recorded', '/tmp/r.json')"
     )
     run_id = conn.execute("SELECT id FROM runs WHERE name = 'r'").fetchone()[0]
+    # Enough runs that runs.list's own limits bind.
+    for i in range(30):
+        conn.execute(
+            "INSERT INTO runs(project, name, family, status, source_path)"
+            " VALUES ('p', ?, 'f', 'recorded', ?)",
+            (f"r_seed_{i}", f"/tmp/r_seed_{i}.json"),
+        )
     for i in range(500):
         conn.execute(
             "INSERT INTO run_metrics(run_id, metric, value, step, split)"
@@ -813,7 +820,9 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
     # own tests, not here.
     calls = {
         "feed.list": {"user": "ana"},
-        "feed.search": {"user": "ana", "query": "topic"},
+        # A word every fixture title carries: "topic" matched nothing, so this
+        # measured an empty result set until the compact text exposed it.
+        "feed.search": {"user": "ana", "query": "retraction"},
         "feed.digest": {"user": "ana"},
         "feed.read": {"user": "ana", "item_id": 1},
         "feed.persona_status": {"user": "ana"},
@@ -833,7 +842,7 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
         "feed.list@max": {"user": "ana", "limit": _shared.MAX_LIST_LIMIT},
         "feed.search@max": {
             "user": "ana",
-            "query": "topic",
+            "query": "retraction",
             "limit": feed_mod.MAX_SEARCH_LIMIT,
         },
         "feed.digest@max": {"user": "ana", "per_topic": 20, "limit": 30},
@@ -874,8 +883,9 @@ def test_no_tool_exceeds_the_hard_ceiling_when_actually_driven(stocked):
 
     # Each tool must have produced a real payload, or the census is measuring
     # empty states. These floors are deliberately low -- they catch "returned
-    # nothing", not "returned a bit less than usual".
-    thin = {n: v for n, v in measured.items() if v < 250}
+    # nothing", not "returned a bit less than usual". 200 is the old 250 in the
+    # compact form (indent=2 cost 1.238x).
+    thin = {n: v for n, v in measured.items() if v < 200}
     assert not thin, f"these returned an empty-looking payload, so nothing was measured: {thin}"
     assert not oversized, f"over the {HARD_RESPONSE_CEILING}-char ceiling as emitted: " + ", ".join(
         oversized
