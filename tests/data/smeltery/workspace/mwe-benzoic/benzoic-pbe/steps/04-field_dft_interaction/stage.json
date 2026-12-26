@@ -1,0 +1,21 @@
+{
+  "funnel": {
+    "candidates_in": 3,
+    "candidates_out": 3,
+    "kind": "measure",
+    "seconds": 100.2123318099184,
+    "stage": "field_dft_interaction"
+  },
+  "log": [],
+  "reuse": {
+    "cacheable": true,
+    "digest": "2ccef461c29313385da8d05020743ebcdf5a6573db1de929a00ca1903c5338cc",
+    "kind": "measure",
+    "output_digest": "eaa0aac89e219763bb1cbec15eb2a2433ba74efbc98190664edd75a2a7df59d1",
+    "reused": false,
+    "reused_from": null,
+    "stage": "field_dft_interaction",
+    "upstream": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+    "why": null
+  }
+}
