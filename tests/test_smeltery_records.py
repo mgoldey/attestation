@@ -22,7 +22,7 @@ from attestation.db import get_db
 
 FIXTURE = Path(__file__).resolve().parent / "data" / "smeltery" / "workspace"
 PROJECT = "mwe-benzoic"
-RHF, PBE = "5f7df3db8c7b", "6a37df69178b"
+RHF, PBE = "b9410836401b", "d4f8fb6b254b"
 FAMILY = "mwe-benzoic-cli"
 FINDINGS = ["code inferred, dirty", "dependencies unknown: numpy, rdkit"]
 CAVEAT_PREFIX = "provenance not verified for"

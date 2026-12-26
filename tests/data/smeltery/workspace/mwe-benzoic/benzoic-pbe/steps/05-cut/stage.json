@@ -1,0 +1,21 @@
+{
+  "funnel": {
+    "candidates_in": 2,
+    "candidates_out": 1,
+    "kind": "rank",
+    "stage": "cut",
+    "unranked": false
+  },
+  "log": [],
+  "reuse": {
+    "cacheable": false,
+    "digest": "a5312062bdbac47956568c5d7adf038a2da09d644d8252cbd578d889f1489675",
+    "kind": "rank",
+    "output_digest": "0ae13e729ba4098dcca277ece23e4f93516c64d4fdf3e6cd72cc674516efdfce",
+    "reused": false,
+    "reused_from": null,
+    "stage": "cut",
+    "upstream": "eaa0aac89e219763bb1cbec15eb2a2433ba74efbc98190664edd75a2a7df59d1",
+    "why": "recomputed every run: arithmetic on the measurement, cheaper than a lookup"
+  }
+}

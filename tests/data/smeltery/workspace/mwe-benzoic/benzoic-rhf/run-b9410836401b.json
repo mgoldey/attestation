@@ -1,0 +1,530 @@
+{
+  "campaign": "mwe-benzoic-cli",
+  "ferric": {
+    "commit": "4df075fe9c7e2bd4784c7833f5bb3be7a5aa53de",
+    "dirty": false,
+    "provenance": "VERIFIED from ferric.__build__ (stamped at build time)",
+    "source": "ferric.__build__",
+    "version": "0.1.0rc14"
+  },
+  "host": {
+    "node": "scrubbed",
+    "python": "3.12.12"
+  },
+  "input_digest": "b9410836401bc6f5115c25dabab676445e88ed1e54d478b402d7024e6f4fdf91",
+  "inputs": {
+    "candidates": {
+      "4-Cl": "OC(=O)c1ccc(Cl)cc1",
+      "4-F": "OC(=O)c1ccc(F)cc1",
+      "benzoic": "OC(=O)c1ccccc1"
+    },
+    "cut": {
+      "keep": 1,
+      "z": 2.0
+    },
+    "field": [
+      [
+        1.0,
+        [
+          3.9996609183969234,
+          3.742397533515435,
+          -0.32881111499503385
+        ]
+      ],
+      [
+        1.0,
+        [
+          4.257904482933418,
+          -3.5751329726089196,
+          1.0935265400466128
+        ]
+      ]
+    ],
+    "floor": {
+      "source": "config [cut] floor (explicit; the tier's own is unmeasured)",
+      "value": 0.0
+    },
+    "gates": {
+      "forcefield": false,
+      "posebusters": false,
+      "xtb": false
+    },
+    "parent": "benzoic"
+  },
+  "record_sha256": "59f355f27d8f9026f797e30c57d8ccc4f52216a1b0f5328d8b519c95b571afe6",
+  "results": {
+    "calcs": {
+      "by_model": {
+        "primary": 36
+      },
+      "file": "calcs.jsonl",
+      "n": 36,
+      "primary": "primary"
+    },
+    "candidate_order": [
+      "benzoic",
+      "4-F",
+      "4-Cl"
+    ],
+    "config": {
+      "file": "config.toml",
+      "inputs": {},
+      "sha256": "412f5bda7e352aa7fde38e36ab29e62f8ba115f7532d5542fe49468466adc3f3"
+    },
+    "cut": {
+      "groups": [
+        [
+          "4-F"
+        ],
+        [
+          "4-Cl"
+        ]
+      ],
+      "survivors": [
+        "4-F"
+      ],
+      "unranked": false
+    },
+    "field": [
+      [
+        1.0,
+        3.9996609183969234,
+        3.742397533515435,
+        -0.32881111499503385
+      ],
+      [
+        1.0,
+        4.257904482933418,
+        -3.5751329726089196,
+        1.0935265400466128
+      ]
+    ],
+    "funnel": [
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "pair",
+        "stage": "poses"
+      },
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "field",
+        "stage": "pocket"
+      },
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "gate",
+        "stage": "parity"
+      },
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "gate",
+        "stage": "field_clash"
+      },
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "measure",
+        "seconds": 76.03888309502508,
+        "stage": "field_interaction"
+      },
+      {
+        "candidates_in": 2,
+        "candidates_out": 1,
+        "kind": "rank",
+        "stage": "cut",
+        "unranked": false
+      }
+    ],
+    "gates": {
+      "field_clash": {
+        "clashing_pose_indices": [],
+        "closest_ang": {
+          "4-Cl": [
+            2.9266576416165004,
+            2.5727926225771873,
+            3.079053294143428,
+            2.673142994253202,
+            2.4036998407802925,
+            2.919581841103368
+          ],
+          "4-F": [
+            2.9266576416165004,
+            2.5727926225771873,
+            3.079053294143428,
+            2.673142994253202,
+            2.4036998407802925,
+            2.919581841103368
+          ],
+          "benzoic": [
+            2.9266576416165004,
+            2.5727926225771873,
+            3.079053294143428,
+            2.673142994253202,
+            2.4036998407802925,
+            2.919581841103368
+          ]
+        },
+        "enabled": true,
+        "min_distance_ang": 1.0,
+        "on_clash": "raise"
+      }
+    },
+    "paired_ddE": {
+      "4-Cl": {
+        "mean": 5.033717196566385,
+        "n": 6,
+        "per_pose": [
+          4.791079480195911,
+          5.405479068075655,
+          4.544410968985264,
+          5.198537721974601,
+          5.167282593707057,
+          5.0955133464598195
+        ],
+        "sem": 0.12719077795632555
+      },
+      "4-F": {
+        "mean": 1.7912773003476918,
+        "n": 6,
+        "per_pose": [
+          1.7678151249431995,
+          2.0331644923745547,
+          1.7908113653712618,
+          1.6945002641557458,
+          1.8763252164094233,
+          1.5850473388319664
+        ],
+        "sem": 0.06276672266524462
+      }
+    },
+    "per_pose": {
+      "4-Cl": {
+        "dE_int": [
+          -10.168925599450745,
+          -8.947376607888444,
+          -7.237761822131062,
+          -12.775089380115423,
+          -9.343477478514426,
+          -10.170042710022463
+        ]
+      },
+      "4-F": {
+        "dE_int": [
+          -13.192189954703457,
+          -12.319691183589544,
+          -9.991361425745064,
+          -16.279126837934278,
+          -12.63443485581206,
+          -13.680508717650316
+        ]
+      },
+      "benzoic": {
+        "dE_int": [
+          -14.960005079646656,
+          -14.352855675964099,
+          -11.782172791116325,
+          -17.973627102090024,
+          -14.510760072221483,
+          -15.265556056482282
+        ]
+      }
+    },
+    "pose_maps": {
+      "4-Cl": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          9,
+          8
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          12,
+          11
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          14,
+          14
+        ]
+      ],
+      "4-F": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          9,
+          8
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          12,
+          11
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          14,
+          14
+        ]
+      ]
+    },
+    "poses": {
+      "4-Cl": {
+        "file": "poses/4-Cl.sdf",
+        "n_poses": 6,
+        "sha256": "420a908988a0dcff6a3973d1be158121aab110f6bb068d8b319d7243bfa4b178"
+      },
+      "4-F": {
+        "file": "poses/4-F.sdf",
+        "n_poses": 6,
+        "sha256": "c4564072d84e82ee7ee8ae645daec73c1d5036d6f38d236b9af6f61a9d2ba87e"
+      },
+      "benzoic": {
+        "file": "poses/benzoic.sdf",
+        "n_poses": 6,
+        "sha256": "033bcc0de8bcc93cca94ac37fac9d0e877575ed67702b92b9d5c6d630ea0d656"
+      }
+    },
+    "receptor": null,
+    "reuse": {
+      "enabled": true,
+      "identity": {
+        "ferric": {
+          "commit": "4df075fe9c7e2bd4784c7833f5bb3be7a5aa53de",
+          "dirty": false,
+          "provenance": "VERIFIED from ferric.__build__ (stamped at build time)",
+          "version": "0.1.0rc14"
+        },
+        "numpy": "2.5.3",
+        "python": "3.12.12",
+        "smeltery_source_sha256": "01219d369029911d3e8960f7124018e5a230070e2f456c4e27667b86723291c7"
+      },
+      "plan_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+      "reusable": 1,
+      "reused": 0,
+      "scf": {
+        "computed": 36,
+        "enabled": true,
+        "legs": [],
+        "reused": 0,
+        "schema": "smeltery.scf-reuse/1",
+        "stored": 36,
+        "why_not": null
+      },
+      "schema": "smeltery.reuse/1",
+      "stages": [
+        {
+          "cacheable": false,
+          "kind": "pair",
+          "output_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+          "reused": false,
+          "reused_from": null,
+          "stage": "poses",
+          "why": "recomputed every run: geometry and files built from the inputs; digested as the measurement's upstream"
+        },
+        {
+          "cacheable": false,
+          "kind": "field",
+          "output_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+          "reused": false,
+          "reused_from": null,
+          "stage": "pocket",
+          "why": "recomputed every run: geometry and files built from the inputs; digested as the measurement's upstream"
+        },
+        {
+          "cacheable": false,
+          "kind": "gate",
+          "output_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+          "reused": false,
+          "reused_from": null,
+          "stage": "parity",
+          "why": "recomputed every run: geometry and files built from the inputs; digested as the measurement's upstream"
+        },
+        {
+          "cacheable": false,
+          "kind": "gate",
+          "output_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+          "reused": false,
+          "reused_from": null,
+          "stage": "field_clash",
+          "why": "recomputed every run: geometry and files built from the inputs; digested as the measurement's upstream"
+        },
+        {
+          "cacheable": true,
+          "digest": "380c7aaf52489b4c0a177ae7866532353977b4282aa4f0458da3b5fcf7b9ae85",
+          "kind": "measure",
+          "output_digest": "695ee8bba611eea782139732e461eb7e05308eae27b7fa9c15106d38a20f3685",
+          "reused": false,
+          "reused_from": null,
+          "stage": "field_interaction",
+          "upstream": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+          "why": null
+        },
+        {
+          "cacheable": false,
+          "digest": "bcc07cd102f115cb4c403d8fa5a9b163fd98b78c8db23044f9ce7133071d3a8b",
+          "kind": "rank",
+          "output_digest": "ef23089ce36d9454b684d4d3f51a9e8fbe8a2c9dd98f25544e7ac4f34d2dc2c9",
+          "reused": false,
+          "reused_from": null,
+          "stage": "cut",
+          "upstream": "695ee8bba611eea782139732e461eb7e05308eae27b7fa9c15106d38a20f3685",
+          "why": "recomputed every run: arithmetic on the measurement, cheaper than a lookup"
+        }
+      ],
+      "why_not": null
+    },
+    "stages": [
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "pair",
+        "seconds": 0.13917344599030912,
+        "stage": "poses",
+        "summary": "paired poses: 6 per candidate, 3 candidates"
+      },
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "field",
+        "seconds": 8.43970337882638e-05,
+        "stage": "pocket",
+        "summary": "pocket: 2 point charge(s) placed from benzoic pose 0"
+      },
+      {
+        "candidates_in": 3,
+        "candidates_out": 3,
+        "kind": "gate",
+        "seconds": 0.00027824402786791325,
+        "stage": "field_clash",
+        "summary": "field clash (>= 1 A): all 6 pose(s) clear"
+      }
+    ],
+    "units": {
+      "dE_int": "kcal/mol"
+    },
+    "unpaired_sem": {
+      "4-Cl": 1.1003833868835415,
+      "4-F": 1.1633899086243245
+    }
+  },
+  "schema_version": 1,
+  "smeltery": {
+    "commit": "4a055736f97596df72bd6babf3fb541aedcfe035",
+    "dirty": true,
+    "git_branch": "dye-calib-handoff",
+    "git_remote": "git@github.com:mgoldey/smeltery.git",
+    "provenance": "INFERRED from the local source directory's current git state",
+    "source": "file:///scrubbed/qc/smeltery-dye",
+    "version": "0.1.1.dev175+g0373b4de0"
+  },
+  "smeltery_version": "0.1.1.dev175+g0373b4de0",
+  "started_utc": "2026-12-19T05:22:02Z",
+  "tiers": [
+    {
+      "analogue_poses_given": false,
+      "jitter_ang": 0.5,
+      "jitter_deg": 15.0,
+      "mcs_timeout_s": 10,
+      "min_core_heavy": 3,
+      "n_poses": 6,
+      "name": "paired_poses",
+      "parent_poses_given": false,
+      "relax_unmapped": false,
+      "seed": 20261005
+    },
+    {
+      "basis": "sto-3g",
+      "density_conv": 1e-08,
+      "energy_conv": 1e-10,
+      "engine": "ferric",
+      "field": null,
+      "max_iter": null,
+      "method": "RHF",
+      "name": "field_interaction"
+    }
+  ]
+}

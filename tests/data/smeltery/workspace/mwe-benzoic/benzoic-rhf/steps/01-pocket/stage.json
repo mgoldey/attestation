@@ -10,9 +10,18 @@
       "candidates_in": 3,
       "candidates_out": 3,
       "kind": "field",
-      "seconds": 8.238000009441748e-05,
+      "seconds": 8.43970337882638e-05,
       "stage": "pocket",
       "summary": "pocket: 2 point charge(s) placed from benzoic pose 0"
     }
-  ]
+  ],
+  "reuse": {
+    "cacheable": false,
+    "kind": "field",
+    "output_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+    "reused": false,
+    "reused_from": null,
+    "stage": "pocket",
+    "why": "recomputed every run: geometry and files built from the inputs; digested as the measurement's upstream"
+  }
 }

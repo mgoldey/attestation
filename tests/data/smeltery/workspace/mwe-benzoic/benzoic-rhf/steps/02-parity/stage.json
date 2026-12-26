@@ -5,5 +5,14 @@
     "kind": "gate",
     "stage": "parity"
   },
-  "log": []
+  "log": [],
+  "reuse": {
+    "cacheable": false,
+    "kind": "gate",
+    "output_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+    "reused": false,
+    "reused_from": null,
+    "stage": "parity",
+    "why": "recomputed every run: geometry and files built from the inputs; digested as the measurement's upstream"
+  }
 }

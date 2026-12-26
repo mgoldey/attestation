@@ -1,36 +1,36 @@
-{"candidate": "benzoic", "pose": 0, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.91712506726503, "seconds": 2.203699927999878}
-{"candidate": "benzoic", "pose": 0, "leg": "field", "converged": true, "iterations": 17, "energy_hartree": -414.93439143959847, "seconds": 2.1045069980000335}
-{"candidate": "benzoic", "pose": 1, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.91702660705863, "seconds": 2.276238573000228}
-{"candidate": "benzoic", "pose": 1, "leg": "field", "converged": true, "iterations": 18, "energy_hartree": -414.93268429393385, "seconds": 2.0404300939999302}
-{"candidate": "benzoic", "pose": 2, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.91637302078254, "seconds": 2.1511411430001317}
-{"candidate": "benzoic", "pose": 2, "leg": "field", "converged": true, "iterations": 17, "energy_hartree": -414.9292669908155, "seconds": 2.2775511419995382}
-{"candidate": "benzoic", "pose": 3, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.9166620010115, "seconds": 1.936624808000488}
-{"candidate": "benzoic", "pose": 3, "leg": "field", "converged": true, "iterations": 18, "energy_hartree": -414.9388320866149, "seconds": 2.439466676999473}
-{"candidate": "benzoic", "pose": 4, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.9167895931508, "seconds": 2.119587773000603}
-{"candidate": "benzoic", "pose": 4, "leg": "field", "converged": true, "iterations": 18, "energy_hartree": -414.93306646319104, "seconds": 2.0488203459999568}
-{"candidate": "benzoic", "pose": 5, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.9164382004944, "seconds": 2.0014463359993897}
-{"candidate": "benzoic", "pose": 5, "leg": "field", "converged": true, "iterations": 17, "energy_hartree": -414.9345320633175, "seconds": 2.0264714360000653}
-{"candidate": "4-F", "pose": 0, "leg": "vacuum", "converged": true, "iterations": 19, "energy_hartree": -512.6234593679837, "seconds": 2.437242554000477}
-{"candidate": "4-F", "pose": 0, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6425526254726, "seconds": 2.4922116580000875}
-{"candidate": "4-F", "pose": 1, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -512.6191251823661, "seconds": 2.6345885460004865}
-{"candidate": "4-F", "pose": 1, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.636680011841, "seconds": 3.072566330999507}
-{"candidate": "4-F", "pose": 2, "leg": "vacuum", "converged": true, "iterations": 19, "energy_hartree": -512.6229583343215, "seconds": 2.761495966000439}
-{"candidate": "4-F", "pose": 2, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6371187016539, "seconds": 2.2921569529999033}
-{"candidate": "4-F", "pose": 3, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -512.6145929989502, "seconds": 2.1580117729999984}
-{"candidate": "4-F", "pose": 3, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6389072915387, "seconds": 2.2469904480003606}
-{"candidate": "4-F", "pose": 4, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -512.6185160070952, "seconds": 2.1229986280004596}
-{"candidate": "4-F", "pose": 4, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.636424454275, "seconds": 2.2853591960001722}
-{"candidate": "4-F", "pose": 5, "leg": "vacuum", "converged": true, "iterations": 19, "energy_hartree": -512.6235490689367, "seconds": 2.076844068000355}
-{"candidate": "4-F", "pose": 5, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6431242632758, "seconds": 2.257832910999241}
-{"candidate": "4-Cl", "pose": 0, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3126590788637, "seconds": 2.3635191940002187}
-{"candidate": "4-Cl", "pose": 0, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.3245183060353, "seconds": 2.3765977599996404}
-{"candidate": "4-Cl", "pose": 1, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3118131328749, "seconds": 2.4121628769999006}
-{"candidate": "4-Cl", "pose": 1, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -869.3209332341655, "seconds": 3.085000662999846}
-{"candidate": "4-Cl", "pose": 2, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3146109293302, "seconds": 2.4469909389999884}
-{"candidate": "4-Cl", "pose": 2, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.3218048778944, "seconds": 2.2956190810000408}
-{"candidate": "4-Cl", "pose": 3, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.30708266208, "seconds": 2.1797609579998607}
-{"candidate": "4-Cl", "pose": 3, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.3237275132863, "seconds": 2.3475449229999867}
-{"candidate": "4-Cl", "pose": 4, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3116503000969, "seconds": 2.2104075300003387}
-{"candidate": "4-Cl", "pose": 4, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -869.3216200953717, "seconds": 2.3554197849998673}
-{"candidate": "4-Cl", "pose": 5, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.312504052901, "seconds": 2.242620621000242}
-{"candidate": "4-Cl", "pose": 5, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.3250005306467, "seconds": 2.2212605770000664}
+{"candidate": "benzoic", "pose": 0, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.9168775324384, "seconds": 2.021409512963146, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 0, "leg": "field", "converged": true, "iterations": 17, "energy_hartree": -414.9341441412912, "seconds": 1.5602606940083206, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 1, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.9167371325157, "seconds": 1.986326190060936, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 1, "leg": "field", "converged": true, "iterations": 18, "energy_hartree": -414.9326167713506, "seconds": 2.2951274879742414, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 2, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.916429951271, "seconds": 2.1375898550031707, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 2, "leg": "field", "converged": true, "iterations": 17, "energy_hartree": -414.9294133074652, "seconds": 2.4056163099594414, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 3, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.91650625823604, "seconds": 2.2614094340242445, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 3, "leg": "field", "converged": true, "iterations": 18, "energy_hartree": -414.9385097607583, "seconds": 1.406615949003026, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 4, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.9164883319679, "seconds": 1.749234461109154, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 4, "leg": "field", "converged": true, "iterations": 18, "energy_hartree": -414.9323296976563, "seconds": 2.637826686957851, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 5, "leg": "vacuum", "converged": true, "iterations": 17, "energy_hartree": -414.9166548706993, "seconds": 2.0512626400450245, "field_model": "primary", "rung": 0}
+{"candidate": "benzoic", "pose": 5, "leg": "field", "converged": true, "iterations": 17, "energy_hartree": -414.93440977921546, "seconds": 2.054234995972365, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 0, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -512.6237908633691, "seconds": 2.5160610179882497, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 0, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6427900122854, "seconds": 2.2820526459254324, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 1, "leg": "vacuum", "converged": true, "iterations": 19, "energy_hartree": -512.615122941188, "seconds": 1.7964751650579274, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 1, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6323723677903, "seconds": 1.994863749947399, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 2, "leg": "vacuum", "converged": true, "iterations": 19, "energy_hartree": -512.6241556745863, "seconds": 1.8598447510739788, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 2, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6384339367846, "seconds": 2.164276464958675, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 3, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -512.6137648745647, "seconds": 2.534215784049593, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 3, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6377103472074, "seconds": 3.422551783034578, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 4, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -512.6187865004918, "seconds": 2.59118370199576, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 4, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6365164388685, "seconds": 2.2836724809603766, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 5, "leg": "vacuum", "converged": true, "iterations": 19, "energy_hartree": -512.6217845693843, "seconds": 2.0812489279778674, "field_model": "primary", "rung": 0}
+{"candidate": "4-F", "pose": 5, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -512.6416184112522, "seconds": 2.7589159678900614, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 0, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3122028129688, "seconds": 1.7361169470241293, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 0, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.3239981742724, "seconds": 2.901182834059, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 1, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3107295323448, "seconds": 2.782274072058499, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 1, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -869.3201136443762, "seconds": 2.1174169960431755, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 2, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3138921549684, "seconds": 1.9565632808953524, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 2, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.3216046777885, "seconds": 2.813206490012817, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 3, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.311062293754, "seconds": 2.090866490965709, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 3, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.3269724271316, "seconds": 1.8037683879956603, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 4, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3104567266895, "seconds": 2.432511499035172, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 4, "leg": "field", "converged": true, "iterations": 21, "energy_hartree": -869.3203706532285, "seconds": 2.7638698149239644, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 5, "leg": "vacuum", "converged": true, "iterations": 20, "energy_hartree": -869.3152034532548, "seconds": 2.5873423939337954, "field_model": "primary", "rung": 0}
+{"candidate": "4-Cl", "pose": 5, "leg": "field", "converged": true, "iterations": 20, "energy_hartree": -869.327006966772, "seconds": 2.6728342790156603, "field_model": "primary", "rung": 0}

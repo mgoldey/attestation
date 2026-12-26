@@ -1,0 +1,27 @@
+{
+  "funnel": {
+    "candidates_in": 3,
+    "candidates_out": 3,
+    "kind": "gate",
+    "stage": "field_clash"
+  },
+  "log": [
+    {
+      "candidates_in": 3,
+      "candidates_out": 3,
+      "kind": "gate",
+      "seconds": 0.00027824402786791325,
+      "stage": "field_clash",
+      "summary": "field clash (>= 1 A): all 6 pose(s) clear"
+    }
+  ],
+  "reuse": {
+    "cacheable": false,
+    "kind": "gate",
+    "output_digest": "75f8ebda015e6f495dcc4dc4ca07782e1a3033f02660edbba2e89745712a8dbd",
+    "reused": false,
+    "reused_from": null,
+    "stage": "field_clash",
+    "why": "recomputed every run: geometry and files built from the inputs; digested as the measurement's upstream"
+  }
+}
